@@ -49,6 +49,37 @@
             color: white;
         }
 
+        .search-container {
+            position: relative;
+            margin-bottom: 20px;
+            max-width: 400px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 40px 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #3f51b5;
+            box-shadow: 0 0 0 3px rgba(63, 81, 181, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+            font-size: 16px;
+            pointer-events: none;
+        }
+
         .btn-custom {
             background-color: #3f51b5;
             color: white;
@@ -724,6 +755,11 @@
 
                     <!-- User Table -->
                     <div id="userTable" class="table-responsive" style="display: none">
+                        <div class="search-container">
+                            <input type="text" id="userSearchInput" class="search-input" placeholder="Search by mobile number..." onkeyup="searchUsers()">
+                            <i class="bi bi-search search-icon"></i>
+                        </div>
+
                         <table class="table table-bordered">
                             <thead class="table-header">
                                 <tr>
@@ -1348,6 +1384,40 @@
                     document.getElementById("selectedUserCountDiv").style.display = "flex";
                 } else {
                     document.getElementById("selectedUserCountDiv").style.display = "none";
+                }
+            }
+
+            function searchUsers() {
+                const input = document.getElementById("userSearchInput");
+                const filter = input.value.toLowerCase().trim();
+                const table = document.getElementById("userTableBody");
+                const rows = table.getElementsByTagName("tr");
+
+                let visibleCount = 0;
+
+                for (let i = 0; i < rows.length; i++) {
+                    const mobileCell = rows[i].getElementsByTagName("td")[2]; // Mobile number is in the 3rd column (index 2)
+
+                    if (mobileCell) {
+                        const mobileNumber = mobileCell.textContent || mobileCell.innerText;
+
+                        if (mobileNumber.toLowerCase().indexOf(filter) > -1) {
+                            rows[i].style.display = "";
+                            visibleCount++;
+                        } else {
+                            rows[i].style.display = "none";
+                        }
+                    }
+                }
+
+                // Update entry info
+                const entryInfo = document.querySelector(".d-flex.justify-content-between.user-entries span");
+                if (entryInfo) {
+                    if (visibleCount === 0 && filter !== "") {
+                        entryInfo.textContent = "No matching users found";
+                    } else {
+                        entryInfo.textContent = `Showing ${visibleCount} of ${rows.length} entries`;
+                    }
                 }
             }
 
