@@ -1,0 +1,80 @@
+/* Listing Grid */
+.main-content {
+    flex-grow: 1;
+}
+
+#campaignsContainer {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 25px;
+    padding: 40px 5%;
+}
+
+.campaign-container {
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    cursor: pointer;
+    text-align: center;
+}
+
+.campaign-container:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+.campaign-container img {
+    width: 100%;
+    height: auto;
+    max-height: 400px;
+    object-fit: cover;
+    object-position: top;
+    /* or left, top left, etc. */
+    background-color: #f8f8f8;
+    padding: 20px;
+}
+
+
+.campaign-details {
+    padding: 15px;
+    background: #fff;
+}
+
+.campaign-details h5 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #333;
+}
+
+@media (min-width: 800px) {
+
+    .campaign-container {
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        cursor: pointer;
+        text-align: center;
+
+        /* Limit width */
+        max-width: 320px;
+        /* adjust as needed */
+        margin: 0 auto;
+        /* center inside grid cell */
+    }
+
+    .campaign-container img {
+        width: auto;
+        height: auto;
+        max-height: 500px;
+        object-fit: contain;
+        object-position: top;
+        /* or left, top left, etc. */
+        background-color: #f8f8f8;
+        padding: 20px;
+    }
+}
