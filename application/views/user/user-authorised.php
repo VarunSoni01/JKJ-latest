@@ -400,7 +400,7 @@
                 <p style="color: #856404; margin-bottom: 15px;">Contact our support team for assistance</p>
                 <div class="support-number">
                     <i class="bi bi-telephone-fill"></i>
-                    <a href="tel:+919876543210" style="color: #667eea; text-decoration: none;">+91 98765 43210</a>
+                    <a href="tel:+919179185316" style="color: #667eea; text-decoration: none;">+919179 185316</a>
                 </div>
                 <p class="support-text">
                     <i class="bi bi-clock"></i> Available: Mon - Sat, 9:00 AM - 6:00 PM

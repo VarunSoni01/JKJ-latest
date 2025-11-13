@@ -301,7 +301,7 @@
                 <p>Call us to get your access link</p>
                 <a href="tel:+919179185316" class="phone-button">
                     <span class="phone-icon">📱</span>
-                    +91 91791 85316
+                    +919179 185316
                 </a>
                 <div class="support-hours">
                     ⏰ Mon - Sat, 9:00 AM - 6:00 PM

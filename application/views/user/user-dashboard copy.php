@@ -77,9 +77,12 @@
         }
 
         @keyframes float {
-            0%, 100% {
+
+            0%,
+            100% {
                 transform: translateY(0) rotate(0deg);
             }
+
             50% {
                 transform: translateY(-30px) rotate(180deg);
             }
@@ -111,6 +114,7 @@
                 opacity: 0;
                 transform: translateY(40px);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0);
@@ -141,9 +145,12 @@
         }
 
         @keyframes pulse {
-            0%, 100% {
+
+            0%,
+            100% {
                 transform: scale(1);
             }
+
             50% {
                 transform: scale(1.05);
             }
@@ -303,13 +310,19 @@
         }
 
         @keyframes ring {
-            0%, 100% {
+
+            0%,
+            100% {
                 transform: rotate(0deg);
             }
-            10%, 30% {
+
+            10%,
+            30% {
                 transform: rotate(-10deg);
             }
-            20%, 40% {
+
+            20%,
+            40% {
                 transform: rotate(10deg);
             }
         }
@@ -494,7 +507,7 @@
                 <div class="welcome-text">
                     <h2>Welcome to Our Access Portal</h2>
                     <p>
-                        We use a secure token-based access system to ensure the safety and privacy of our users. 
+                        We use a secure token-based access system to ensure the safety and privacy of our users.
                         To access our campaigns and content, you'll need a unique access link provided by our admin team.
                     </p>
                 </div>
@@ -544,18 +557,18 @@
                 <div class="support-section">
                     <h3><i class="bi bi-headset"></i> Need Access? Contact Our Support Team</h3>
                     <p>
-                        Our dedicated support team is ready to help you get started. 
+                        Our dedicated support team is ready to help you get started.
                         Call us to receive your personalized access link.
                     </p>
-                    
+
                     <div class="contact-box">
                         <div class="phone-number">
                             <div class="phone-icon">
                                 <i class="bi bi-telephone-fill"></i>
                             </div>
-                            <a href="tel:+919179185316">+91 91791 85316</a>
+                            <a href="tel:+919179185316">+919179 185316</a>
                         </div>
-                        
+
                         <div class="support-hours">
                             <i class="bi bi-clock"></i>
                             <strong>Available:</strong> Monday - Saturday, 9:00 AM - 6:00 PM
