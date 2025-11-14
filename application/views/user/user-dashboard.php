@@ -276,8 +276,14 @@
             }
 
             .phone-button {
-                font-size: 18px;
-                padding: 15px 30px;
+                font-size: 16px;
+                padding: 14px 25px;
+                letter-spacing: 0.5px;
+                white-space: nowrap;
+            }
+
+            .phone-icon {
+                margin-right: 6px;
             }
         }
     </style>
@@ -353,5 +359,26 @@
         </div>
     </div>
 </body>
+
+<script>
+    // Check if user is already verified within the last 2 hours
+    const checkVerificationStatus = () => {
+        const isVerified = localStorage.getItem('isVerified');
+        const verificationTime = localStorage.getItem('verificationTime');
+        const currentTime = new Date().getTime();
+        const sevenDays = 28 * 24 * 60 * 60 * 1000; // 28 days in milliseconds
+
+        if (isVerified && verificationTime && (currentTime - verificationTime < sevenDays)) {
+            // Redirect to image-content.html if verified within the last 2 hours
+            window.location.href = '<?php echo base_url("/campaigns"); ?>';
+            // console.log("Updated");
+        } else {
+            // console.log("Not Updated");
+        }
+    };
+
+    // Call the checkVerificationStatus function on page load
+    window.onload = checkVerificationStatus;
+</script>
 
 </html>

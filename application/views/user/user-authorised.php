@@ -166,10 +166,19 @@
         .user-info p {
             margin: 8px 0;
             color: #555;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
         }
 
         .user-info strong {
             color: #333;
+            font-weight: 600;
+        }
+
+        #successMobile {
+            font-weight: 400;
+            white-space: nowrap;
+            display: inline-block;
         }
 
         /* Error State */
@@ -338,6 +347,33 @@
                 padding: 12px 24px;
                 font-size: 15px;
             }
+
+            .user-info p {
+                font-size: 14px;
+                word-break: normal;
+            }
+
+            .user-info strong {
+                font-weight: 600;
+            }
+
+            #successMobile {
+                font-weight: 400;
+                white-space: nowrap;
+                font-size: 14px;
+            }
+
+            .support-number {
+                font-size: 18px;
+                padding: 12px 15px;
+                letter-spacing: 0.5px;
+                white-space: nowrap;
+            }
+
+            .support-number i {
+                margin-right: 6px;
+                font-size: 16px;
+            }
         }
     </style>
 </head>
@@ -490,31 +526,40 @@
                     throw new Error('This link has expired. Links are valid for 24 hours only.');
                 }
 
+                // Check if user exists in users collection
+                const userDoc = await firestore.collection('users').doc(mobileNumber).get();
+
+                if (!userDoc.exists) {
+                    throw new Error('User not found in the system. Please contact support for assistance at +919179 185316.');
+                }
+
+                // Check user status
+                const userData = userDoc.data();
+                const userStatus = (userData.status || '').toLowerCase();
+
+                if (userStatus !== 'active') {
+                    throw new Error('Your account is not active. Please contact support for assistance at +919179 185316.');
+                }
+
                 // Mark token as used
                 await tokenDoc.ref.update({
                     used: true,
                     usedAt: firebase.firestore.FieldValue.serverTimestamp()
                 });
 
-                // Check if user exists in users collection
-                const userDoc = await firestore.collection('users').doc(mobileNumber).get();
+                await userDoc.ref.update({
+                    last_update: firebase.firestore.FieldValue.serverTimestamp()
+                });
 
-                if (!userDoc.exists) {
-                    // Create new user if doesn't exist
-                    await firestore.collection('users').doc(mobileNumber).set({
-                        MobileNumber: mobileNumber,
-                        user_id: generateUserId(),
-                        status: 'Active',
-                        registration_date: firebase.firestore.FieldValue.serverTimestamp(),
-                        last_update: firebase.firestore.FieldValue.serverTimestamp(),
-                        campaigns: []
-                    });
-                }
 
-                // Store authentication in session/local storage
-                sessionStorage.setItem('userMobile', mobileNumber);
-                sessionStorage.setItem('authToken', token);
-                sessionStorage.setItem('authTime', new Date().toISOString());
+
+                // Store authentication in local storage and cookie
+                const date = new Date();
+                date.setTime(date.getTime() + (28 * 24 * 60 * 60 * 1000)); // 28 day in milliseconds
+                const expires = "expires=" + date.toUTCString();
+                document.cookie = `mobileNumber=${mobileNumber};${expires};path=/`;
+                localStorage.setItem('isVerified', 'true');
+                localStorage.setItem('verificationTime', new Date().getTime());
 
                 // Show success state
                 document.getElementById('successMobile').textContent = mobileNumber;

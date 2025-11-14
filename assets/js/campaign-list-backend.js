@@ -225,8 +225,9 @@ const checkVerificationStatus = () => {
         console.log("User verified.");
         return true;
     } else {
+        console.log(isVerified, verificationTime, currentTime - verificationTime < sevenDays);
         console.log("User not verified or verification expired.");
-        window.location = baseUrl; // Redirect to home/login page;
+        // window.location = baseUrl; // Redirect to home/login page;
         return false;
     }
 };

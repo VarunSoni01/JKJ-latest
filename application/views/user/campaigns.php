@@ -102,7 +102,6 @@
     </footer>
 
     <script>
-        const baseUrl = "<?php echo base_url(); ?>";
     </script>
 
     <!-- Import Backend Script -->
