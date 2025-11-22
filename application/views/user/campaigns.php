@@ -88,20 +88,29 @@
     <!-- Footer -->
     <footer>
         <h1>Jeevan Ka Jal</h1>
-        <p><strong>Family-focused motivational media</strong></p>
-        <p>Featuring wellness, education, health, employability, personality development, income generation, and
-            communication.</p>
-        <p><strong>Available in Print and E-Paper | Nayara - Social Initiatives</strong></p>
+        <p><strong>Family focused motivational media</strong></p>
+
+        <p style="margin-top: 10px;"><strong>Featuring</strong></p>
+        <p>Wellness, Education, Health, Employability, Personality Development, Income Generation, Communication and more</p>
+
+        <p style="margin-top: 10px;"><strong>Print and ePaper</strong></p>
+
+        <p style="margin-top: 10px;"><strong>Nayara</strong> - Social initiatives</p>
+
+        <p style="margin-top: 10px; font-size: 13px;">RNI NO: MPBIL-2009-30100</p>
+
+        <p style="margin-top: 10px; color: #4ade80; font-weight: 600;">✓ No negative News</p>
 
         <hr style="border-color: #444; margin: 15px auto; width: 80%;" />
 
         <p>&copy; 2025 Jeevan Ka Jal | All Rights Reserved</p>
         <p>
-            <a href="#">About</a> | <a href="#">Privacy Policy</a> | <a href="#">Contact</a>
+            <!-- <a href="#">About</a> | <a href="#">Privacy Policy</a> | <a href="#">Contact</a> -->
         </p>
     </footer>
 
     <script>
+        const baseUrl = "<?php echo base_url(); ?>";
     </script>
 
     <!-- Import Backend Script -->

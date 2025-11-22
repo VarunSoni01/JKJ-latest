@@ -59,5 +59,5 @@ $route['campaigns'] = 'User/showCampaignsList';
 $route['campaign/(:any)'] = 'User/showCampaign/$1';
 $route['user-authorised'] = 'User/userAuthorised';
 
-
-$route['admin'] = 'Admin/dashboard';
+$route['admin'] = 'Admin/index';
+$route['admin/dashboard'] = 'Admin/dashboard';

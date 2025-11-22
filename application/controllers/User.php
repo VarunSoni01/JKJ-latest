@@ -19,9 +19,14 @@ class User extends CI_Controller
         $this->load->view('user/campaigns');
     }
 
-    public function showCampaign()
+    public function showCampaign($campaignName)
     {
-        $this->load->view('user/campaign-detail');
+        if (empty($campaignName)) {
+            redirect(base_url() . 'campaigns');
+            return;
+        }
+        $data = array('campaignName' => $campaignName);
+        $this->load->view('user/campaign-detail', $data);
     }
 
     public function userAuthorised()

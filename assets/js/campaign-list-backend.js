@@ -152,7 +152,7 @@ async function fetchCampaigns() {
         campaignNameSnapshot.forEach(doc => {
             const campaignData = doc.data();
             const campaignName = campaignData.name || "Unnamed Campaign";
-            const campaignThumbnail = campaignData.thumbnail || "./images/default-thumbnail.png";
+            const campaignThumbnail = campaignData.thumbnail || "assets/images/default-thumbnail.png";
 
             // Create container for each campaign
             const campaignContainer = document.createElement('div');
@@ -163,7 +163,7 @@ async function fetchCampaigns() {
             // campaignImage.src = campaignThumbnail;
             campaignImage.alt = campaignName;
             campaignImage.className = "thumbnail";
-            campaignImage.src = "./images/image-loading-placeholder.png"; // Small placeholder image
+            campaignImage.src = "assets/images/image-loading-placeholder.png"; // Small placeholder image
             campaignImage.setAttribute('loading', 'lazy'); // Lazy loading
 
             // Start loading actual image
@@ -191,7 +191,8 @@ async function fetchCampaigns() {
             // Click handler
             campaignContainer.addEventListener('click', function () {
                 // console.log("Clicked:", campaignName);
-                window.location = `/user/image-content.html?campaign=${encodeURIComponent(campaignName)}`;
+                // window.location = `/user/image-content.html?campaign=${encodeURIComponent(campaignName)}`;
+                window.location = baseUrl + `campaign/${encodeURIComponent(campaignName)}`;
             });
         });
 
@@ -227,7 +228,7 @@ const checkVerificationStatus = () => {
     } else {
         console.log(isVerified, verificationTime, currentTime - verificationTime < sevenDays);
         console.log("User not verified or verification expired.");
-        // window.location = baseUrl; // Redirect to home/login page;
+        window.location = baseUrl; // Redirect to home/login page;
         return false;
     }
 };

@@ -314,9 +314,34 @@
                 </div>
             </div>
 
-            <!-- What is this -->
+            <!-- About Jeevan Ka Jal -->
             <div class="info-section">
-                <h3>What is this?</h3>
+                <h3>About Jeevan Ka Jal</h3>
+                <p>
+                    <strong>Family focused motivational media</strong>
+                </p>
+                <p style="margin-top: 15px; line-height: 1.8;">
+                    <strong>Featuring:</strong><br>
+                    Wellness, Education, Health, Employability, Personality Development,
+                    Income Generation, Communication and more.
+                </p>
+                <p style="margin-top: 15px;">
+                    <strong>Print and ePaper</strong>
+                </p>
+                <p style="margin-top: 10px;">
+                    <strong>Nayara</strong> - Social initiatives
+                </p>
+                <p style="margin-top: 10px; font-size: 13px; color: #666;">
+                    RNI NO: MPBIL-2009-30100
+                </p>
+                <p style="margin-top: 10px; color: #28a745; font-weight: 600;">
+                    ✓ No negative News
+                </p>
+            </div>
+
+            <!-- How to Access -->
+            <div class="info-section" style="margin-top: 30px;">
+                <h3>How to Access?</h3>
                 <p>
                     This is a secure platform where you can view our campaigns.
                     To access, you need a special link from our team.

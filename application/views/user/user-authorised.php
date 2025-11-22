@@ -413,8 +413,15 @@
                 <strong>Note:</strong> This link has been marked as used and cannot be used again.
             </div>
 
+            <div style="background: #e7f3ff; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #667eea;">
+                <p style="margin: 0; color: #333; font-size: 15px;">
+                    <i class="bi bi-arrow-right-circle-fill" style="color: #667eea;"></i>
+                    Redirecting to campaigns in <strong><span id="countdown">5</span></strong> seconds...
+                </p>
+            </div>
+
             <a href="<?php echo base_url('campaigns'); ?>" class="btn-primary-custom">
-                <i class="bi bi-newspaper"></i> View Campaigns
+                <i class="bi bi-newspaper"></i> View Campaigns Now
             </a>
         </div>
 
@@ -573,10 +580,19 @@
 
                 showState('success');
 
-                // Auto redirect after 3 seconds
-                setTimeout(() => {
-                    window.location.href = baseUrl;
-                }, 3000);
+                // Start countdown timer
+                let countdown = 5;
+                const countdownElement = document.getElementById('countdown');
+
+                const countdownInterval = setInterval(() => {
+                    countdown--;
+                    countdownElement.textContent = countdown;
+
+                    if (countdown <= 0) {
+                        clearInterval(countdownInterval);
+                        window.location.href = '<?php echo base_url('campaigns'); ?>';
+                    }
+                }, 1000);
 
             } catch (error) {
                 console.error('Authentication error:', error);

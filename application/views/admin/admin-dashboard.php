@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Dashboard</title>
-    <link rel="icon" type="image/png" href="./images/jkj-logo.png" />
+    <link rel="icon" type="image/png" href="<?php echo base_url('assets/images/jkj-logo.png'); ?>" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.8.1/font/bootstrap-icons.min.css"
         rel="stylesheet" />
@@ -663,7 +663,7 @@
             <!-- Sidebar -->
             <div class="col-md-3 col-lg-2 sidebar">
                 <div class="text-center">
-                    <img src="assets/images/image.png" alt="User Avatar" class="logo mb-3" />
+                    <img src="<?php echo base_url('assets/images/image.png'); ?>" alt="User Avatar" class="logo mb-3" />
                     <h5 class="logo-text">Jeevan ka Jal</h5>
                 </div>
                 <hr />
@@ -686,7 +686,7 @@
                 <div class="dashboard-header">
                     <h1 class="page-name" style="margin: 0px">Dashboard</h1>
                     <div style="display: flex; flex-direction: row; align-items: center">
-                        <img src="assets/images/image.png" style="height: 40px; width: 40px; border-radius: 50%" alt="User Avatar"
+                        <img src="<?php echo base_url('assets/images/image.png'); ?>" style="height: 40px; width: 40px; border-radius: 50%" alt="User Avatar"
                             class="logo" />
                         <p style="
                   font-size: 20px;
@@ -1867,7 +1867,8 @@
                     });
 
                     // Generate the link with new format: base_url/user-authorised
-                    const baseUrl = window.location.origin + window.location.pathname.replace('admin', '');
+                    // const baseUrl = window.location.origin + window.location.pathname.replace('admin', '');
+                    const baseUrl = "<?php echo base_url(); ?>";
                     const userLink = `${baseUrl}user-authorised?mobile=${mobileNumber}&token=${token}`;
 
                     // Show modal with link
