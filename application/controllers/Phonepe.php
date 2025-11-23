@@ -32,19 +32,33 @@ class Phonepe extends CI_Controller
         // callback URL that PhonePe will call on completion
         $callbackUrl = site_url('api/phonepe/callback');
 
-        $init = $this->phonepe_lib->create_initiate_payload($merchantOrderId, $amount, $callbackUrl, $customer);
+        // Call PhonePe initiate API via library (uses X-VERIFY signature)
+        $result = $this->phonepe_lib->initiate_payment($merchantOrderId, $amount, $callbackUrl, $customer);
+        $decoded = isset($result['api_decoded']) && is_array($result['api_decoded']) ? $result['api_decoded'] : array();
 
-        // store transaction locally
-        $this->Phonepe_model->insert_transaction($merchantOrderId, $amount, $init['payload']);
+        // Typical response structure may include 'success' boolean, 'data' object with instrumentResponse
+        $dataNode = isset($decoded['data']) && is_array($decoded['data']) ? $decoded['data'] : $decoded; // fallback
+        $phonepeTxnId = isset($dataNode['transactionId']) ? $dataNode['transactionId'] : null;
+        $instrumentUrl = isset($dataNode['instrumentResponse']['redirectInfo']['url']) ? $dataNode['instrumentResponse']['redirectInfo']['url'] : null;
+        $status = isset($decoded['code']) ? $decoded['code'] : (isset($dataNode['state']) ? $dataNode['state'] : 'created');
 
-        // If you want to forward to PhonePe immediately, use send_request.
-        // For now return the constructed payload and signature so frontend can proceed.
+        // Store transaction
+        $this->Phonepe_model->insert_transaction($merchantOrderId, $amount, $result['init']['payload'], $phonepeTxnId, $instrumentUrl);
+        $this->Phonepe_model->update_transaction_status($merchantOrderId, $status, $decoded, $phonepeTxnId, $instrumentUrl);
 
         echo json_encode(array(
             'merchantOrderId' => $merchantOrderId,
-            'payload' => $init['payload'],
-            'signature' => $init['signature'],
-            'message' => 'Use these details to call PhonePe endpoint from server or client as per integration.'
+            'status' => $status,
+            'phonepeTxnId' => $phonepeTxnId,
+            'instrumentUrl' => $instrumentUrl,
+            'redirect' => !empty($instrumentUrl),
+            'api' => $decoded,
+            'debug' => array(
+                'http_code' => isset($result['api_raw']['http_code']) ? $result['api_raw']['http_code'] : null,
+                'error' => isset($result['api_raw']['error']) ? $result['api_raw']['error'] : null,
+                'raw_response' => isset($result['api_raw']['response']) ? $result['api_raw']['response'] : null,
+                'request_url' => rtrim($this->phonepe_lib->get_base_url(), '/') . $this->phonepe_lib->initiate_path
+            )
         ));
     }
 
@@ -107,5 +121,32 @@ class Phonepe extends CI_Controller
         }
 
         echo json_encode($tx);
+    }
+
+    /**
+     * GET /api/phonepe/status/{merchantOrderId}
+     * Calls PhonePe status API then updates local record.
+     */
+    public function status($merchantOrderId = null)
+    {
+        if (empty($merchantOrderId)) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'merchantOrderId required'));
+            return;
+        }
+        $remote = $this->phonepe_lib->check_status($merchantOrderId);
+        $decoded = isset($remote['api_decoded']) ? $remote['api_decoded'] : array();
+        $status = isset($decoded['code']) ? $decoded['code'] : 'unknown';
+        $phonepeTxnId = isset($decoded['transactionId']) ? $decoded['transactionId'] : null;
+        $instrumentUrl = isset($decoded['instrumentResponse']['redirectInfo']['url']) ? $decoded['instrumentResponse']['redirectInfo']['url'] : null;
+        $this->Phonepe_model->update_transaction_status($merchantOrderId, $status, $decoded, $phonepeTxnId, $instrumentUrl);
+        echo json_encode(array(
+            'merchantOrderId' => $merchantOrderId,
+            'status' => $status,
+            'phonepeTxnId' => $phonepeTxnId,
+            'instrumentUrl' => $instrumentUrl,
+            'api' => $decoded,
+            'raw' => $remote['api_raw']
+        ));
     }
 }

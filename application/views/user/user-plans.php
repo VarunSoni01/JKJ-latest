@@ -495,8 +495,13 @@
                         modalResult.innerHTML = '<div style="color:#c53030">Error: ' + (data.error || 'Unknown') + '</div>';
                         showToast('Payment initiation failed');
                     } else {
+                        if (data.redirect && data.instrumentUrl) {
+                            showToast('Redirecting to PhonePe...');
+                            window.location.href = data.instrumentUrl;
+                            return;
+                        }
                         modalResult.style.display = 'block';
-                        modalResult.innerHTML = '<div style="color:var(--success)">Initiated ✓</div><pre style="background:#f7fafc;padding:10px;border-radius:8px;border:1px solid #eef2f7">' + JSON.stringify(data, null, 2) + '</pre>';
+                        modalResult.innerHTML = '<div style="color:var(--success)">Initiated (no redirect URL returned)</div><pre style="background:#f7fafc;padding:10px;border-radius:8px;border:1px solid #eef2f7">' + JSON.stringify(data, null, 2) + '</pre>';
                         showToast('Initiation successful');
                     }
                 }).catch(err => {

@@ -66,5 +66,6 @@ $route['admin/dashboard'] = 'Admin/dashboard';
 $route['api/phonepe/initiate'] = 'Phonepe/initiate';
 $route['api/phonepe/callback'] = 'Phonepe/callback';
 $route['api/phonepe/verify/(:any)'] = 'Phonepe/verify/$1';
+$route['api/phonepe/status/(:any)'] = 'Phonepe/status/$1';
 
 $route['plans'] = 'User/showPlans';
