@@ -38,4 +38,37 @@ class User extends CI_Controller
     {
         $this->load->view('user/user-dashboard');
     }
+
+    public function showPlans()
+    {
+        $plans = array(
+            // Basic: digital paper + support
+            array(
+                'id' => 'plan_basic',
+                'name' => 'Basic',
+                'price' => 20,
+                'currency' => 'INR',
+                'features' => array(
+                    'Digital copy (PDF) available',
+                    'Email support'
+                )
+            ),
+            // Pro: includes hard copy
+            array(
+                'id' => 'plan_pro',
+                'name' => 'Pro',
+                'price' => 250,
+                'currency' => 'INR',
+                'features' => array(
+                    'Everything in Basic',
+                    'Priority support',
+                    'Physical hard copy available (shipping may apply)',
+                    'Advanced analytics'
+                )
+            ),
+        );
+
+        $data = array('plans' => $plans);
+        $this->load->view('user/user-plans', $data);
+    }
 }

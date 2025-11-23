@@ -61,3 +61,10 @@ $route['user-authorised'] = 'User/userAuthorised';
 
 $route['admin'] = 'Admin/index';
 $route['admin/dashboard'] = 'Admin/dashboard';
+
+// PhonePe API routes
+$route['api/phonepe/initiate'] = 'Phonepe/initiate';
+$route['api/phonepe/callback'] = 'Phonepe/callback';
+$route['api/phonepe/verify/(:any)'] = 'Phonepe/verify/$1';
+
+$route['plans'] = 'User/showPlans';
