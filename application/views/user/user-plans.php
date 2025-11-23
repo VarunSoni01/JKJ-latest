@@ -460,7 +460,7 @@
             document.querySelectorAll('.purchase').forEach(btn => {
                 btn.addEventListener('click', e => {
                     const planId = btn.getAttribute('data-planid');
-                    const amount = parseInt(btn.getAttribute('data-amount'));
+                    const amount = parseInt(btn.getAttribute('data-amount')) * 100; // convert to paise
                     const card = btn.closest('.card');
                     const planName = card.querySelector('h3').textContent.trim();
                     openModal(planId, planName, amount);

@@ -16,11 +16,22 @@ class Phonepe_lib
         $this->CI->config->load('phonepe', TRUE);
         $cfg = $this->CI->config->item(NULL, 'phonepe');
 
-        $this->env = $cfg['phonepe_env'];
-        $this->merchant_id = $cfg['phonepe_merchant_id'];
-        $this->merchant_key = $cfg['phonepe_merchant_key'];
-        $this->base_urls = $cfg['phonepe_base_urls'];
-        $this->signature_header = $cfg['phonepe_signature_header'];
+
+
+        if (empty($cfg) || !is_array($cfg)) {
+            log_message('error', 'PhonePe config not loaded or empty. Check application/config/phonepe.php');
+            $cfg = array();
+        }
+
+        $this->env = isset($cfg['phonepe_env']) ? $cfg['phonepe_env'] : 'sandbox';
+        $this->merchant_id = isset($cfg['phonepe_merchant_id']) ? $cfg['phonepe_merchant_id'] : '';
+        $this->merchant_key = isset($cfg['phonepe_merchant_key']) ? $cfg['phonepe_merchant_key'] : '';
+        $this->base_urls = isset($cfg['phonepe_base_urls']) ? $cfg['phonepe_base_urls'] : array();
+        $this->signature_header = isset($cfg['phonepe_signature_header']) ? $cfg['phonepe_signature_header'] : 'X-PHONEPE-SIGNATURE';
+
+        // Safe log (do not log secret key)
+        $base = isset($this->base_urls[$this->env]) ? $this->base_urls[$this->env] : '';
+        log_message('debug', 'PhonePe Config Loaded: env=' . $this->env . ' merchant_id=' . $this->merchant_id . ' base_url=' . $base);
     }
 
     public function get_base_url()

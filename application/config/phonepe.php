@@ -20,5 +20,3 @@ $config['phonepe_initiate_path'] = '/pg/v1/pay'; // placeholder
 $config['phonepe_verify_path'] = '/pg/v1/status'; // placeholder
 
 $config['phonepe_signature_header'] = 'X-PHONEPE-SIGNATURE';
-
-return $config;
