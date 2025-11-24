@@ -103,108 +103,82 @@ class Phonepe extends CI_Controller
      */
     public function callback()
     {
-        // Set content type to HTML for displaying views
-        $this->output->set_content_type('text/html');
+        $input = $this->input->get();
 
-        // PhonePe Checkout API redirects with txnId in query string
-        $txnId = $this->input->get('txnId');
-
-        // Log all query params to see what PhonePe sends
-        log_message('debug', 'PhonePe Callback Query Params: ' . json_encode($this->input->get()));
-
-        if (empty($txnId)) {
-            // Fallback: try POST data
-            $postData = json_decode(trim(file_get_contents('php://input')), true);
-            $txnId = isset($postData['merchantOrderId']) ? $postData['merchantOrderId'] : null;
+        if (empty($input)) {
+            echo json_encode(['status' => 'error', 'message' => 'No data received']);
+            exit;
         }
 
-        if (empty($txnId)) {
-            // Show error page to user
-            $this->load->view('user/payment_error', array(
-                'error' => 'Invalid payment callback - missing transaction ID'
-            ));
-            return;
-        }
+        $data = $input;
+        $data['txnid'] = $data['txnId'] ?? null;
 
-        // Get transaction from database
-        $tx = $this->Phonepe_model->get_transaction_by_orderid($txnId);
+        // Main Execution
+        $token = $this->getToken();
+        if ($token) {
+            $txnid = $data['txnid'] ?? null;
 
-        if (empty($tx)) {
-            $this->load->view('user/payment_error', array(
-                'error' => 'Transaction not found: ' . $txnId
-            ));
-            return;
-        }
-
-        // PhonePe only sends txnId in redirect, no status info
-        // Real status comes from webhook endpoint (see webhook() method above)
-
-        log_message('debug', 'PhonePe Callback Params: ' . json_encode($this->input->get()));
-
-        // Check if webhook already updated the status
-        $status = isset($tx['status']) ? $tx['status'] : 'PENDING';
-
-        // If webhook hasn't fired yet, status will be PENDING
-        // Show "processing" page and maybe add JavaScript to poll for updates
-        $paymentSuccess = (strtoupper($status) === 'SUCCESS'); // Assume success for now        // Extract plan info from merchant order ID (format: plan_{planId}_{timestamp})
-        $planId = null;
-        $amount = isset($tx['amount']) ? $tx['amount'] : 0;
-
-        if (preg_match('/^plan_([a-z]+)_\d+$/', $txnId, $matches)) {
-            $planId = $matches[1]; // e.g., "basic", "premium", "professional"
-        }
-
-        // Format amount for display (convert paise to rupees)
-        $amountDisplay = number_format($amount / 100, 2);
-
-        // Show appropriate page based on payment status
-        if ($paymentSuccess && strtoupper($status) === 'COMPLETED') {
-            // Extract user info from transaction
-            $userId = null;
-            $accountType = $planId;
-
-            if (isset($statusResult['response']['metaInfo'])) {
-                $metaInfo = $statusResult['response']['metaInfo'];
-                $userId = isset($metaInfo['udf1']) ? $metaInfo['udf1'] : null;
-                $accountType = isset($metaInfo['udf4']) ? $metaInfo['udf4'] : $planId;
+            if (!$txnid) {
+                echo json_encode(["error" => "Transaction ID missing"]);
+                exit;
             }
 
-            // Activate user subscription
-            if ($userId) {
-                $updateData = array(
-                    'payment_order_id' => $txnId,
-                    'account_type' => $accountType
-                );
+            $statusResponse = $this->checkStatus($token, $txnid);
 
-                $this->db->where('user_id', $userId);
-                $this->db->update('pp_users', $updateData);
+            if (isset($statusResponse['orderId'])) {
+                $orderData = [
+                    'orderId' => $statusResponse['orderId'],
+                    'state' => $statusResponse['state'],
+                    'amount' => $statusResponse['amount'],
+                    'amount_in_rs' => $statusResponse['amount'] / 100,
+                    'errorCode' => $statusResponse['errorCode'] ?? null,
+                    'udf1' => $statusResponse['metaInfo']['udf1'] ?? '', //User Id
+                    'udf2' => $statusResponse['metaInfo']['udf2'] ?? '', //Email
+                    'udf3' => $statusResponse['metaInfo']['udf3'] ?? '', //Phone
+                    'udf4' => $statusResponse['metaInfo']['udf4'] ?? '' //Account Type
+                ];
 
-                log_message('info', "Activated {$accountType} plan for user {$userId}");
+                // Now, update the pp_users table based on the state
+                $userId = $orderData['udf1']; // Assuming `udf1` holds the userId
+                $paymentOrderId = $orderData['orderId'];
+                $accountType = $orderData['udf4']; // Assuming `udf4` holds the account type
+
+                // Prepare the data for updating
+                $updateData = [
+                    'payment_order_id' => $paymentOrderId
+                ];
+
+                if ($orderData['state'] == 'COMPLETED') {
+                    $updateData['account_type'] = $accountType;
+                }
+
+                // Update the pp_users table
+                // $this->db->where('user_id', $userId);
+                // $this->db->update('pp_users', $updateData);
+
+                if ($orderData['state'] == 'COMPLETED') {
+                    $this->session->set_flashdata('payment_status', 'Payment Successful! Your account has been updated with the ' . $accountType . ' plan.');
+                    $this->session->set_flashdata('payment_status_class', 'alert-success');
+                } else if ($orderData['state'] == 'FAILED') {
+                    $this->session->set_flashdata('payment_status', 'Payment Failed!');
+                    $this->session->set_flashdata('payment_status_class', 'alert-danger');
+                } else if ($orderData['state'] == 'PENDING') {
+                    $this->session->set_flashdata('payment_status', 'Payment Pending!');
+                    $this->session->set_flashdata('payment_status_class', 'alert-warning');
+                }
+
+                echo "<pre>";
+                print_r($orderData['state']);
+                die;
+
+                // redirect(base_url());
+
+                // echo json_encode(['status' => 'success', 'wpResponse' => $orderData]);
+            } else {
+                echo json_encode(["error" => "Invalid response from PhonePe"]);
             }
-
-            $this->load->view('user/payment_success', array(
-                'transaction' => $tx,
-                'merchantOrderId' => $txnId,
-                'planId' => $planId,
-                'amount' => $amountDisplay,
-                'status' => $status
-            ));
         } else {
-            // Payment failed, cancelled, or pending
-            $errorMessage = 'Payment was not completed';
-            if (strtoupper($status) === 'CANCELLED' || strtoupper($status) === 'CANCELED') {
-                $errorMessage = 'Payment was cancelled by user';
-            } elseif (strtoupper($status) === 'FAILED') {
-                $errorMessage = 'Payment failed';
-            } elseif (strtoupper($status) === 'PENDING') {
-                $errorMessage = 'Payment is still being processed';
-            }
-
-            $this->load->view('user/payment_error', array(
-                'error' => $errorMessage,
-                'status' => $status,
-                'merchantOrderId' => $txnId
-            ));
+            echo json_encode(["error" => "Failed to get access token"]);
         }
     }
 
@@ -315,5 +289,34 @@ class Phonepe extends CI_Controller
             'api' => $decoded,
             'raw' => $remote['api_raw']
         ));
+    }
+
+    /**
+     * Helper method to get PhonePe access token
+     */
+    private function getToken()
+    {
+        $result = $this->phonepe_lib->get_access_token();
+        if ($result['success'] && isset($result['access_token'])) {
+            return $result['access_token'];
+        }
+        return false;
+    }
+
+    /**
+     * Helper method to check payment status from PhonePe
+     */
+    private function checkStatus($token, $merchantOrderId)
+    {
+        $result = $this->phonepe_lib->check_status($merchantOrderId);
+
+        // Check if API call was successful and response exists
+        if ($result['success'] && isset($result['response'])) {
+            // Return the response regardless of payment state
+            // The callback method will handle COMPLETED/FAILED/PENDING states
+            return $result['response'];
+        }
+
+        return null;
     }
 }
