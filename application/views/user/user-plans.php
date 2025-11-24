@@ -490,14 +490,14 @@
                 }).then(r => r.json()).then(data => {
                     btnConfirm.disabled = false;
                     btnConfirm.textContent = 'Pay now';
-                    if (data.error) {
+                    if (data.error || !data.success) {
                         modalResult.style.display = 'block';
-                        modalResult.innerHTML = '<div style="color:#c53030">Error: ' + (data.error || 'Unknown') + '</div>';
+                        modalResult.innerHTML = '<div style="color:#c53030">Error: ' + (data.error || data.message || 'Unknown') + '</div>';
                         showToast('Payment initiation failed');
                     } else {
-                        if (data.redirect && data.instrumentUrl) {
+                        if (data.success && data.redirectUrl) {
                             showToast('Redirecting to PhonePe...');
-                            window.location.href = data.instrumentUrl;
+                            window.location.href = data.redirectUrl;
                             return;
                         }
                         modalResult.style.display = 'block';
