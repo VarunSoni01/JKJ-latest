@@ -148,10 +148,11 @@ class Phonepe extends CI_Controller
                     $orderData['metaInfo']['phone'] ?? null
                 );
 
+                $accountType = isset($orderData['metaInfo']['account_type']) ? $orderData['metaInfo']['account_type'] : 'standard';
 
 
                 if ($orderData['state'] == 'COMPLETED') {
-                    $this->session->set_flashdata('payment_status', 'Payment Successful! Your account has been updated with the ' . $accountType . ' plan.');
+                    $this->session->set_flashdata('payment_status', 'Payment Successful!');
                     $this->session->set_flashdata('payment_status_class', 'alert-success');
                 } else if ($orderData['state'] == 'FAILED') {
                     $this->session->set_flashdata('payment_status', 'Payment Failed!');
