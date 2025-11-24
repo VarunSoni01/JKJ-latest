@@ -409,10 +409,15 @@
                 <div class="row"><strong>Plan</strong><span id="m_plan"></span></div>
                 <div class="row"><strong>Amount</strong><span id="m_amount" class="mono"></span></div>
                 <div class="row"><strong>Order ID</strong><span id="m_order" class="mono"></span></div>
+                <div style="margin-top:16px">
+                    <label for="mobileNumber" style="display:block;margin-bottom:6px;font-weight:600;color:var(--text)">Mobile Number <span style="color:#c53030">*</span></label>
+                    <input type="tel" id="mobileNumber" placeholder="Enter 10-digit mobile number" maxlength="10" style="width:100%;padding:10px 12px;border:1px solid rgba(18,24,32,0.08);border-radius:8px;font-size:14px;font-family:inherit;box-sizing:border-box" />
+                    <div id="mobileError" style="color:#c53030;font-size:12px;margin-top:4px;display:none"></div>
+                </div>
             </div>
             <div style="margin-top:12px;display:flex;gap:12px;justify-content:flex-end">
                 <button id="btnCancel" class="btn secondary">Cancel</button>
-                <button id="btnConfirm" class="btn">Pay now</button>
+                <button id="btnConfirm" class="btn" disabled style="opacity:0.5;cursor:not-allowed">Pay now</button>
             </div>
             <div id="modalResult" style="margin-top:12px;display:none"></div>
         </div>
@@ -426,6 +431,8 @@
             const mPlan = document.getElementById('m_plan');
             const mAmount = document.getElementById('m_amount');
             const mOrder = document.getElementById('m_order');
+            const mobileNumber = document.getElementById('mobileNumber');
+            const mobileError = document.getElementById('mobileError');
             const btnConfirm = document.getElementById('btnConfirm');
             const btnCancel = document.getElementById('btnCancel');
             const modalClose = document.getElementById('modalClose');
@@ -440,6 +447,31 @@
                 setTimeout(() => toast.style.display = 'none', timeout);
             }
 
+            function validateMobile(mobile) {
+                const regex = /^[6-9]\d{9}$/;
+                return regex.test(mobile);
+            }
+
+            function updatePayButton() {
+                const mobile = mobileNumber.value.trim();
+                if (validateMobile(mobile)) {
+                    btnConfirm.disabled = false;
+                    btnConfirm.style.opacity = '1';
+                    btnConfirm.style.cursor = 'pointer';
+                    mobileError.style.display = 'none';
+                } else {
+                    btnConfirm.disabled = true;
+                    btnConfirm.style.opacity = '0.5';
+                    btnConfirm.style.cursor = 'not-allowed';
+                    if (mobile.length > 0) {
+                        mobileError.textContent = 'Please enter a valid 10-digit mobile number';
+                        mobileError.style.display = 'block';
+                    } else {
+                        mobileError.style.display = 'none';
+                    }
+                }
+            }
+
             function openModal(planId, planName, amount) {
                 current = {
                     planId,
@@ -449,13 +481,27 @@
                 mPlan.textContent = planName;
                 mAmount.textContent = '₹' + (amount / 100).toFixed(2);
                 mOrder.textContent = planId + '_' + Date.now();
+                mobileNumber.value = '';
+                mobileError.style.display = 'none';
+                btnConfirm.disabled = true;
+                btnConfirm.style.opacity = '0.5';
+                btnConfirm.style.cursor = 'not-allowed';
                 modal.style.display = 'flex';
                 modalResult.style.display = 'none';
             }
 
             function closeModal() {
                 modal.style.display = 'none';
+                mobileNumber.value = '';
+                mobileError.style.display = 'none';
             }
+
+            mobileNumber.addEventListener('input', function(e) {
+                e.target.value = e.target.value.replace(/[^\d]/g, '');
+                updatePayButton();
+            });
+
+            mobileNumber.addEventListener('blur', updatePayButton);
 
             document.querySelectorAll('.purchase').forEach(btn => {
                 btn.addEventListener('click', e => {
@@ -471,13 +517,20 @@
             modalClose.addEventListener('click', closeModal);
 
             btnConfirm.addEventListener('click', function() {
+                const mobile = mobileNumber.value.trim();
+                if (!validateMobile(mobile)) {
+                    showToast('Please enter a valid mobile number');
+                    return;
+                }
+
                 btnConfirm.disabled = true;
                 btnConfirm.textContent = 'Processing...';
                 const payload = {
                     merchantOrderId: mOrder.textContent,
                     amount: current.amount,
                     customer: {
-                        name: 'Guest'
+                        name: 'Guest',
+                        mobile: mobile
                     }
                 };
 

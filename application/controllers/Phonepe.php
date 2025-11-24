@@ -114,6 +114,9 @@ class Phonepe extends CI_Controller
      */
     public function callback()
     {
+        // Reset content type to HTML for rendering view
+        $this->output->set_content_type('text/html');
+
         $input = $this->input->get();
 
         if (empty($input)) {
@@ -150,21 +153,27 @@ class Phonepe extends CI_Controller
 
                 $accountType = isset($orderData['metaInfo']['account_type']) ? $orderData['metaInfo']['account_type'] : 'standard';
 
+                // Prepare data for payment result view
+                $viewData = array(
+                    'merchantOrderId' => $txnid,
+                    'amount' => isset($orderData['amount']) ? $orderData['amount'] : null,
+                    'transactionId' => isset($orderData['orderId']) ? $orderData['orderId'] : null
+                );
+
 
                 if ($orderData['state'] == 'COMPLETED') {
-                    $this->session->set_flashdata('payment_status', 'Payment Successful!');
-                    $this->session->set_flashdata('payment_status_class', 'alert-success');
+                    $viewData['success'] = true;
+                    $viewData['planId'] = isset($orderData['metaInfo']['plan_id']) ? $orderData['metaInfo']['plan_id'] : null;
+                    $this->load->view('user/payment-result', $viewData);
                 } else if ($orderData['state'] == 'FAILED') {
-                    $this->session->set_flashdata('payment_status', 'Payment Failed!');
-                    $this->session->set_flashdata('payment_status_class', 'alert-danger');
+                    $viewData['success'] = false;
+                    $viewData['error'] = isset($orderData['error']) ? $orderData['error'] : 'Payment was not successful. Please try again.';
+                    $this->load->view('user/payment-result', $viewData);
                 } else if ($orderData['state'] == 'PENDING') {
-                    $this->session->set_flashdata('payment_status', 'Payment Pending!');
-                    $this->session->set_flashdata('payment_status_class', 'alert-warning');
+                    $viewData['success'] = false;
+                    $viewData['error'] = 'Payment is still pending. Please wait or contact support.';
+                    $this->load->view('user/payment-result', $viewData);
                 }
-
-                // redirect(base_url());
-
-                // echo json_encode(['status' => 'success', 'wpResponse' => $orderData]);
             } else {
                 echo json_encode(["error" => "Invalid response from PhonePe"]);
             }
