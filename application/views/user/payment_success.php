@@ -120,7 +120,7 @@
         </div>
         <h1>Payment Successful!</h1>
         <p class="message">
-            Thank you for your payment. Your transaction has been completed successfully.
+            Thank you for your payment! Your transaction has been completed successfully.
             <?php if (isset($planId)): ?>
                 <br><strong>Plan: <?php echo ucfirst(htmlspecialchars($planId)); ?></strong>
             <?php endif; ?>

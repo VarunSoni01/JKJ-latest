@@ -109,6 +109,9 @@ class Phonepe extends CI_Controller
         // PhonePe Checkout API redirects with txnId in query string
         $txnId = $this->input->get('txnId');
 
+        // Log all query params to see what PhonePe sends
+        log_message('debug', 'PhonePe Callback Query Params: ' . json_encode($this->input->get()));
+
         if (empty($txnId)) {
             // Fallback: try POST data
             $postData = json_decode(trim(file_get_contents('php://input')), true);
@@ -133,36 +136,17 @@ class Phonepe extends CI_Controller
             return;
         }
 
-        // Verify payment status from PhonePe
-        $statusResult = $this->phonepe_lib->check_status($txnId);
+        // PhonePe only sends txnId in redirect, no status info
+        // Real status comes from webhook endpoint (see webhook() method above)
 
-        log_message('debug', 'PhonePe Status Check Result: ' . json_encode($statusResult));
+        log_message('debug', 'PhonePe Callback Params: ' . json_encode($this->input->get()));
 
-        // Determine actual payment status
-        $status = 'PENDING';
-        $paymentSuccess = false;
+        // Check if webhook already updated the status
+        $status = isset($tx['status']) ? $tx['status'] : 'PENDING';
 
-        if ($statusResult['success'] && isset($statusResult['response'])) {
-            $statusData = $statusResult['response'];
-
-            // PhonePe status response structure may vary - adjust based on actual response
-            if (isset($statusData['status'])) {
-                $status = $statusData['status'];
-            } elseif (isset($statusData['state'])) {
-                $status = $statusData['state'];
-            } elseif (isset($statusData['code'])) {
-                $status = $statusData['code'];
-            }
-
-            // Check if payment was successful
-            $paymentSuccess = (
-                strtoupper($status) === 'SUCCESS' ||
-                strtoupper($status) === 'COMPLETED' ||
-                strtoupper($status) === 'PAYMENT_SUCCESS'
-            );
-        }
-
-        // Extract plan info from merchant order ID (format: plan_{planId}_{timestamp})
+        // If webhook hasn't fired yet, status will be PENDING
+        // Show "processing" page and maybe add JavaScript to poll for updates
+        $paymentSuccess = (strtoupper($status) === 'SUCCESS'); // Assume success for now        // Extract plan info from merchant order ID (format: plan_{planId}_{timestamp})
         $planId = null;
         $amount = isset($tx['amount']) ? $tx['amount'] : 0;
 
@@ -170,35 +154,50 @@ class Phonepe extends CI_Controller
             $planId = $matches[1]; // e.g., "basic", "premium", "professional"
         }
 
-        // Update transaction status in database
-        $this->Phonepe_model->update_transaction_status($txnId, $status, array(
-            'callback_time' => date('Y-m-d H:i:s'),
-            'status' => $status,
-            'plan_id' => $planId,
-            'status_response' => json_encode($statusResult)
-        ));
-
         // Format amount for display (convert paise to rupees)
         $amountDisplay = number_format($amount / 100, 2);
 
         // Show appropriate page based on payment status
-        if ($paymentSuccess) {
-            // TODO: Activate user subscription based on planId
-            // Example: $this->User_model->activate_subscription($userId, $planId, $amount);
+        if ($paymentSuccess && strtoupper($status) === 'COMPLETED') {
+            // Extract user info from transaction
+            $userId = null;
+            $accountType = $planId;
+
+            if (isset($statusResult['response']['metaInfo'])) {
+                $metaInfo = $statusResult['response']['metaInfo'];
+                $userId = isset($metaInfo['udf1']) ? $metaInfo['udf1'] : null;
+                $accountType = isset($metaInfo['udf4']) ? $metaInfo['udf4'] : $planId;
+            }
+
+            // Activate user subscription
+            if ($userId) {
+                $updateData = array(
+                    'payment_order_id' => $txnId,
+                    'account_type' => $accountType
+                );
+
+                $this->db->where('user_id', $userId);
+                $this->db->update('pp_users', $updateData);
+
+                log_message('info', "Activated {$accountType} plan for user {$userId}");
+            }
 
             $this->load->view('user/payment_success', array(
                 'transaction' => $tx,
                 'merchantOrderId' => $txnId,
                 'planId' => $planId,
-                'amount' => $amountDisplay
+                'amount' => $amountDisplay,
+                'status' => $status
             ));
         } else {
-            // Payment failed or cancelled
+            // Payment failed, cancelled, or pending
             $errorMessage = 'Payment was not completed';
             if (strtoupper($status) === 'CANCELLED' || strtoupper($status) === 'CANCELED') {
                 $errorMessage = 'Payment was cancelled by user';
             } elseif (strtoupper($status) === 'FAILED') {
                 $errorMessage = 'Payment failed';
+            } elseif (strtoupper($status) === 'PENDING') {
+                $errorMessage = 'Payment is still being processed';
             }
 
             $this->load->view('user/payment_error', array(
@@ -207,6 +206,66 @@ class Phonepe extends CI_Controller
                 'merchantOrderId' => $txnId
             ));
         }
+    }
+
+    /**
+     * POST /phonepe/webhook
+     * PhonePe webhook endpoint to receive payment status updates
+     * Configure this URL in PhonePe dashboard: http://yoursite.com/phonepe/webhook
+     */
+    public function webhook()
+    {
+        // Get raw POST data
+        $rawData = file_get_contents('php://input');
+        log_message('debug', 'PhonePe Webhook received: ' . $rawData);
+
+        // Parse JSON payload
+        $webhookData = json_decode($rawData, true);
+
+        if (!$webhookData || !isset($webhookData['txnId'])) {
+            log_message('error', 'Invalid webhook data received');
+            $this->output
+                ->set_status_header(400)
+                ->set_content_type('application/json')
+                ->set_output(json_encode(['success' => false, 'message' => 'Invalid webhook data']));
+            return;
+        }
+
+        $txnId = $webhookData['txnId'];
+        $status = isset($webhookData['status']) ? $webhookData['status'] : 'UNKNOWN';
+
+        log_message('info', "PhonePe Webhook: Transaction {$txnId} status: {$status}");
+
+        // Update transaction status in database
+        $updateData = [
+            'status' => $status,
+            'webhook_response' => $rawData,
+            'updated_at' => date('Y-m-d H:i:s')
+        ];
+
+        // If payment successful, activate subscription
+        if (strtoupper($status) === 'SUCCESS') {
+            // Extract plan from transaction ID (format: plan_{planId}_{timestamp})
+            if (preg_match('/^plan_([a-z]+)_\d+$/', $txnId, $matches)) {
+                $planId = $matches[1];
+
+                // Get transaction to find user
+                $transaction = $this->Phonepe_model->get_transaction_by_orderid($txnId);
+                if ($transaction) {
+                    // TODO: Implement subscription activation
+                    // $this->User_model->activate_subscription($transaction['user_id'], $planId, $transaction['amount']);
+                    log_message('info', "TODO: Activate plan {$planId} for user");
+                }
+            }
+        }
+
+        $this->Phonepe_model->update_transaction_status($txnId, $status, $updateData);
+
+        // Respond to PhonePe
+        $this->output
+            ->set_status_header(200)
+            ->set_content_type('application/json')
+            ->set_output(json_encode(['success' => true, 'message' => 'Webhook processed']));
     }
 
     /**

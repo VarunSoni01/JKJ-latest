@@ -196,14 +196,21 @@ class Phonepe_lib
         }
 
         $accessToken = $tokenResult['access_token'];
-        $verifyUrl = $this->get_verify_url() . '/' . urlencode($merchantOrderId);
 
-        log_message('debug', 'PhonePe Status Check URL: ' . $verifyUrl);
+        // Build status check URL: /checkout/v2/order/{txnId}/status
+        $baseUrl = ($this->env === 'production')
+            ? 'https://api.phonepe.com/apis/pg/checkout/v2/order/'
+            : 'https://api-preprod.phonepe.com/apis/pg-sandbox/checkout/v2/order/';
+
+        $statusUrl = $baseUrl . urlencode($merchantOrderId) . '/status';
+
+        log_message('debug', 'PhonePe Status Check URL: ' . $statusUrl);
 
         $ch = curl_init();
         curl_setopt_array($ch, array(
-            CURLOPT_URL => $verifyUrl,
+            CURLOPT_URL => $statusUrl,
             CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CUSTOMREQUEST => 'GET',
             CURLOPT_HTTPHEADER => array(
                 'Content-Type: application/json',
                 'Authorization: O-Bearer ' . $accessToken
@@ -222,12 +229,21 @@ class Phonepe_lib
             return array('success' => false, 'error' => $error);
         }
 
-        log_message('debug', 'PhonePe Status Response: ' . $response);
+        log_message('debug', 'PhonePe Status Response (' . $httpCode . '): ' . $response);
 
         $responseData = json_decode($response, true);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            log_message('error', 'PhonePe Status Invalid JSON: ' . $response);
+            return array(
+                'success' => false,
+                'http_code' => $httpCode,
+                'raw_response' => $response,
+                'response' => array('message' => 'Invalid JSON response')
+            );
+        }
 
         return array(
-            'success' => $httpCode === 200,
+            'success' => $httpCode === 200 && isset($responseData['orderId']),
             'http_code' => $httpCode,
             'response' => $responseData
         );
