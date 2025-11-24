@@ -7,6 +7,7 @@ class Phonepe extends CI_Controller
     {
         parent::__construct();
         $this->load->model('Phonepe_model');
+        $this->load->model('User_model');
         $this->load->library('Phonepe_lib');
         $this->load->helper('url');
         $this->output->set_content_type('application/json');
@@ -141,6 +142,7 @@ class Phonepe extends CI_Controller
 
             if (isset($statusResponse['orderId'])) {
                 $orderData = $statusResponse;
+                $userNumber = isset($orderData['metaInfo']['phone']) ? $orderData['metaInfo']['phone'] : null;
                 // Update transaction status in DB
                 $this->Phonepe_model->update_transaction_status(
                     $txnid,
@@ -164,6 +166,19 @@ class Phonepe extends CI_Controller
                 if ($orderData['state'] == 'COMPLETED') {
                     $viewData['success'] = true;
                     $viewData['planId'] = isset($orderData['metaInfo']['plan_id']) ? $orderData['metaInfo']['plan_id'] : null;
+
+                    // Handle user plan subscription
+                    if ($userNumber) {
+                        if ($this->User_model->user_exists($userNumber)) {
+                            // User exists - extend plan by 1 year
+                            $this->User_model->extend_user_plan($userNumber);
+                        } else {
+                            // New user - create with 1 year plan
+                            $plan_expiry = date('Y-m-d H:i:s', strtotime('+1 year'));
+                            $this->User_model->create_user_with_plan($userNumber, $plan_expiry);
+                        }
+                    }
+
                     $this->load->view('user/payment-result', $viewData);
                 } else if ($orderData['state'] == 'FAILED') {
                     $viewData['success'] = false;

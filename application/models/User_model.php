@@ -6,6 +6,89 @@ class User_model extends CI_Model
     public function __construct()
     {
         parent::__construct();
-        // $this->load->database();
+        $this->load->database();
+    }
+
+    /**
+     * Check if user exists by phone number
+     */
+    public function user_exists($user_number)
+    {
+        $query = $this->db->get_where('user', array('user_number' => $user_number));
+        return $query->num_rows() > 0;
+    }
+
+    /**
+     * Get user by phone number
+     */
+    public function get_user_by_number($user_number)
+    {
+        $query = $this->db->get_where('user', array('user_number' => $user_number));
+        return $query->row_array();
+    }
+
+    /**
+     * Create new user with plan
+     */
+    public function create_user_with_plan($user_number, $plan_expiry_date)
+    {
+        $user_uid = $this->generate_user_uid();
+
+        $data = array(
+            'user_uid' => $user_uid,
+            'user_number' => $user_number,
+            'user_status' => 'ACTIVE',
+            'user_planexpiry' => $plan_expiry_date,
+            'user_addedby' => 'SELF',
+            'user_modifiedby' => 'SELF'
+        );
+
+        return $this->db->insert('user', $data);
+    }
+
+    /**
+     * Update user plan expiry (extend by 1 year from current expiry or today)
+     */
+    public function extend_user_plan($user_number)
+    {
+        $user = $this->get_user_by_number($user_number);
+
+        if ($user) {
+            // Calculate new expiry date
+            $current_expiry = $user['user_planexpiry'];
+
+            // If current expiry is in the future, extend from that date, otherwise from today
+            if ($current_expiry && strtotime($current_expiry) > time()) {
+                $new_expiry = date('Y-m-d H:i:s', strtotime($current_expiry . ' +1 year'));
+            } else {
+                $new_expiry = date('Y-m-d H:i:s', strtotime('+1 year'));
+            }
+
+            $new_expiry = date('Y-m-d H:i:s', strtotime($current_expiry . ' +1 year'));
+
+            $data = array(
+                'user_status' => 'ACTIVE',
+                'user_planexpiry' => $new_expiry,
+                'user_modifiedby' => 'SELF'
+            );
+
+            $this->db->where('user_number', $user_number);
+            return $this->db->update('user', $data);
+        }
+
+        return false;
+    }
+
+    /**
+     * Generate unique user UID
+     */
+    private function generate_user_uid()
+    {
+        do {
+            $uid = 'USR_' . strtoupper(bin2hex(random_bytes(8)));
+            $query = $this->db->get_where('user', array('user_uid' => $uid));
+        } while ($query->num_rows() > 0);
+
+        return $uid;
     }
 }
