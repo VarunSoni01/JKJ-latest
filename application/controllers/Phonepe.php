@@ -31,6 +31,16 @@ class Phonepe extends CI_Controller
             $merchantOrderId = !empty($input['merchantOrderId']) ? $input['merchantOrderId'] : 'ORDER_' . time();
             $customer = isset($input['customer']) ? $input['customer'] : array();
             $message = isset($input['message']) ? $input['message'] : 'Payment for order ' . $merchantOrderId;
+            $userNumber = isset($customer['phone']) ? $customer['phone'] : '';
+
+            $userNumber = '9893758628'; // TEMP OVERRIDE FOR TESTING
+
+
+            if (empty($userNumber)) {
+                http_response_code(400);
+                echo json_encode(array('error' => 'Customer phone number is required'));
+                return;
+            }
 
             // Redirect URL - where PhonePe will redirect user after payment
             $redirectUrl = site_url('api/phonepe/callback');
@@ -51,7 +61,8 @@ class Phonepe extends CI_Controller
                     'debug' => array(
                         'merchantOrderId' => $merchantOrderId,
                         'amount' => $amount,
-                        'redirectUrl' => $redirectUrl
+                        'redirectUrl' => $redirectUrl,
+                        'customer' => $customer
                     )
                 ));
                 return;
@@ -65,9 +76,9 @@ class Phonepe extends CI_Controller
             log_message('debug', 'PhonePe Payment Response: ' . json_encode($responseData));
 
             // Store transaction in database
-            $phonepeTxnId = $merchantOrderId; // Use merchant order ID as txn ID
-            $this->Phonepe_model->insert_transaction($merchantOrderId, $amount, $responseData, $phonepeTxnId, $redirectPaymentUrl);
-            $this->Phonepe_model->update_transaction_status($merchantOrderId, 'PENDING', $responseData, $phonepeTxnId, $redirectPaymentUrl);
+            $phonepeTxnId = null; // Use merchant order ID as txn ID
+            $this->Phonepe_model->insert_transaction($merchantOrderId, $amount, $responseData, $phonepeTxnId, $redirectPaymentUrl, $userNumber);
+            $this->Phonepe_model->update_transaction_status($merchantOrderId, 'PENDING', $responseData, $phonepeTxnId, $redirectPaymentUrl, $userNumber);
 
             // Return redirect URL to frontend
             if (!empty($redirectPaymentUrl)) {
@@ -126,35 +137,18 @@ class Phonepe extends CI_Controller
             $statusResponse = $this->checkStatus($token, $txnid);
 
             if (isset($statusResponse['orderId'])) {
-                $orderData = [
-                    'orderId' => $statusResponse['orderId'],
-                    'state' => $statusResponse['state'],
-                    'amount' => $statusResponse['amount'],
-                    'amount_in_rs' => $statusResponse['amount'] / 100,
-                    'errorCode' => $statusResponse['errorCode'] ?? null,
-                    'udf1' => $statusResponse['metaInfo']['udf1'] ?? '', //User Id
-                    'udf2' => $statusResponse['metaInfo']['udf2'] ?? '', //Email
-                    'udf3' => $statusResponse['metaInfo']['udf3'] ?? '', //Phone
-                    'udf4' => $statusResponse['metaInfo']['udf4'] ?? '' //Account Type
-                ];
+                $orderData = $statusResponse;
+                // Update transaction status in DB
+                $this->Phonepe_model->update_transaction_status(
+                    $txnid,
+                    $orderData['state'],
+                    $orderData,
+                    $orderData['orderId'] ?? null,
+                    $orderData['instrumentUrl'] ?? null,
+                    $orderData['metaInfo']['phone'] ?? null
+                );
 
-                // Now, update the pp_users table based on the state
-                $userId = $orderData['udf1']; // Assuming `udf1` holds the userId
-                $paymentOrderId = $orderData['orderId'];
-                $accountType = $orderData['udf4']; // Assuming `udf4` holds the account type
 
-                // Prepare the data for updating
-                $updateData = [
-                    'payment_order_id' => $paymentOrderId
-                ];
-
-                if ($orderData['state'] == 'COMPLETED') {
-                    $updateData['account_type'] = $accountType;
-                }
-
-                // Update the pp_users table
-                // $this->db->where('user_id', $userId);
-                // $this->db->update('pp_users', $updateData);
 
                 if ($orderData['state'] == 'COMPLETED') {
                     $this->session->set_flashdata('payment_status', 'Payment Successful! Your account has been updated with the ' . $accountType . ' plan.');
@@ -167,10 +161,6 @@ class Phonepe extends CI_Controller
                     $this->session->set_flashdata('payment_status_class', 'alert-warning');
                 }
 
-                echo "<pre>";
-                print_r($orderData['state']);
-                die;
-
                 // redirect(base_url());
 
                 // echo json_encode(['status' => 'success', 'wpResponse' => $orderData]);
@@ -182,114 +172,6 @@ class Phonepe extends CI_Controller
         }
     }
 
-    /**
-     * POST /phonepe/webhook
-     * PhonePe webhook endpoint to receive payment status updates
-     * Configure this URL in PhonePe dashboard: http://yoursite.com/phonepe/webhook
-     */
-    public function webhook()
-    {
-        // Get raw POST data
-        $rawData = file_get_contents('php://input');
-        log_message('debug', 'PhonePe Webhook received: ' . $rawData);
-
-        // Parse JSON payload
-        $webhookData = json_decode($rawData, true);
-
-        if (!$webhookData || !isset($webhookData['txnId'])) {
-            log_message('error', 'Invalid webhook data received');
-            $this->output
-                ->set_status_header(400)
-                ->set_content_type('application/json')
-                ->set_output(json_encode(['success' => false, 'message' => 'Invalid webhook data']));
-            return;
-        }
-
-        $txnId = $webhookData['txnId'];
-        $status = isset($webhookData['status']) ? $webhookData['status'] : 'UNKNOWN';
-
-        log_message('info', "PhonePe Webhook: Transaction {$txnId} status: {$status}");
-
-        // Update transaction status in database
-        $updateData = [
-            'status' => $status,
-            'webhook_response' => $rawData,
-            'updated_at' => date('Y-m-d H:i:s')
-        ];
-
-        // If payment successful, activate subscription
-        if (strtoupper($status) === 'SUCCESS') {
-            // Extract plan from transaction ID (format: plan_{planId}_{timestamp})
-            if (preg_match('/^plan_([a-z]+)_\d+$/', $txnId, $matches)) {
-                $planId = $matches[1];
-
-                // Get transaction to find user
-                $transaction = $this->Phonepe_model->get_transaction_by_orderid($txnId);
-                if ($transaction) {
-                    // TODO: Implement subscription activation
-                    // $this->User_model->activate_subscription($transaction['user_id'], $planId, $transaction['amount']);
-                    log_message('info', "TODO: Activate plan {$planId} for user");
-                }
-            }
-        }
-
-        $this->Phonepe_model->update_transaction_status($txnId, $status, $updateData);
-
-        // Respond to PhonePe
-        $this->output
-            ->set_status_header(200)
-            ->set_content_type('application/json')
-            ->set_output(json_encode(['success' => true, 'message' => 'Webhook processed']));
-    }
-
-    /**
-     * GET /api/phonepe/verify/{merchantOrderId}
-     * Returns local transaction record. Optionally you may call PhonePe verify API here.
-     */
-    public function verify($merchantOrderId = null)
-    {
-        if (empty($merchantOrderId)) {
-            http_response_code(400);
-            echo json_encode(array('error' => 'merchantOrderId required'));
-            return;
-        }
-
-        $tx = $this->Phonepe_model->get_transaction_by_orderid($merchantOrderId);
-        if (empty($tx)) {
-            http_response_code(404);
-            echo json_encode(array('error' => 'transaction not found'));
-            return;
-        }
-
-        echo json_encode($tx);
-    }
-
-    /**
-     * GET /api/phonepe/status/{merchantOrderId}
-     * Calls PhonePe status API then updates local record.
-     */
-    public function status($merchantOrderId = null)
-    {
-        if (empty($merchantOrderId)) {
-            http_response_code(400);
-            echo json_encode(array('error' => 'merchantOrderId required'));
-            return;
-        }
-        $remote = $this->phonepe_lib->check_status($merchantOrderId);
-        $decoded = isset($remote['api_decoded']) ? $remote['api_decoded'] : array();
-        $status = isset($decoded['code']) ? $decoded['code'] : 'unknown';
-        $phonepeTxnId = isset($decoded['transactionId']) ? $decoded['transactionId'] : null;
-        $instrumentUrl = isset($decoded['instrumentResponse']['redirectInfo']['url']) ? $decoded['instrumentResponse']['redirectInfo']['url'] : null;
-        $this->Phonepe_model->update_transaction_status($merchantOrderId, $status, $decoded, $phonepeTxnId, $instrumentUrl);
-        echo json_encode(array(
-            'merchantOrderId' => $merchantOrderId,
-            'status' => $status,
-            'phonepeTxnId' => $phonepeTxnId,
-            'instrumentUrl' => $instrumentUrl,
-            'api' => $decoded,
-            'raw' => $remote['api_raw']
-        ));
-    }
 
     /**
      * Helper method to get PhonePe access token

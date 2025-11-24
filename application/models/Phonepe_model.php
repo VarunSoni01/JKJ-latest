@@ -18,6 +18,7 @@ class Phonepe_model extends CI_Model
             `id` INT(11) NOT NULL AUTO_INCREMENT,
             `merchant_order_id` VARCHAR(128) NOT NULL,
             `phonepe_txn_id` VARCHAR(128) DEFAULT NULL,
+            `user_number` VARCHAR(20) DEFAULT NULL,
             `amount` BIGINT(20) NOT NULL,
             `status` VARCHAR(64) DEFAULT 'created',
             `instrument_url` TEXT,
@@ -33,26 +34,29 @@ class Phonepe_model extends CI_Model
         // Add any new columns if table pre-existed (MySQL 8 supports IF NOT EXISTS)
         $this->db->query("ALTER TABLE `" . $this->table . "` ADD COLUMN IF NOT EXISTS `phonepe_txn_id` VARCHAR(128) DEFAULT NULL");
         $this->db->query("ALTER TABLE `" . $this->table . "` ADD COLUMN IF NOT EXISTS `instrument_url` TEXT DEFAULT NULL");
+        $this->db->query("ALTER TABLE `" . $this->table . "` ADD COLUMN IF NOT EXISTS `user_number` VARCHAR(20) DEFAULT NULL");
     }
 
-    public function insert_transaction($merchantOrderId, $amount, $payload = array(), $phonepeTxnId = null, $instrumentUrl = null)
+    public function insert_transaction($merchantOrderId, $amount, $payload = array(), $phonepeTxnId = null, $instrumentUrl = null, $userNumber = null)
     {
         $data = array(
             'merchant_order_id'   => $merchantOrderId,
             'amount'              => $amount,
             'payload'             => json_encode($payload),
             'phonepe_txn_id'      => $phonepeTxnId,
-            'instrument_url'      => $instrumentUrl
+            'instrument_url'      => $instrumentUrl,
+            'user_number'         => isset($payload['user_number']) ? $payload['user_number'] : null
         );
         $this->db->insert($this->table, $data);
         return $this->db->insert_id();
     }
 
-    public function update_transaction_status($merchantOrderId, $status, $response = array(), $phonepeTxnId = null, $instrumentUrl = null)
+    public function update_transaction_status($merchantOrderId, $status, $response = array(), $phonepeTxnId = null, $instrumentUrl = null, $userNumber = null)
     {
         $update = array('status' => $status, 'response' => json_encode($response));
         if ($phonepeTxnId !== null) $update['phonepe_txn_id'] = $phonepeTxnId;
         if ($instrumentUrl !== null) $update['instrument_url'] = $instrumentUrl;
+        if ($userNumber !== null) $update['user_number'] = $userNumber;
         $this->db->where('merchant_order_id', $merchantOrderId);
         $this->db->update($this->table, $update);
         return $this->db->affected_rows();

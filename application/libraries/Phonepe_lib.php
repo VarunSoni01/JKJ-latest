@@ -121,10 +121,10 @@ class Phonepe_lib
             'amount' => $amt,
             'expireAfter' => 1500,
             'metaInfo' => array(
-                'udf1' => (string)$userId,
-                'udf2' => $username,
-                'udf3' => $phone,
-                'udf4' => $accountType
+                'user_id' => (string)$userId,
+                'username' => $username,
+                'phone' => $phone,
+                'account_type' => $accountType
             ),
             'paymentFlow' => array(
                 'type' => 'PG_CHECKOUT',
