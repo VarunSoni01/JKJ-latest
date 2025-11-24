@@ -98,42 +98,115 @@ class Phonepe extends CI_Controller
     }
 
     /**
-     * POST /api/phonepe/callback
-     * PhonePe will POST result here. We verify signature and update transaction.
+     * GET/POST /api/phonepe/callback
+     * PhonePe redirects user here after payment. Get status from URL params.
      */
     public function callback()
     {
-        $payloadJson = trim(file_get_contents('php://input'));
-        $signatureHeader = $this->phonepe_lib->CI->input->get_request_header($this->phonepe_lib->signature_header, TRUE);
+        // Set content type to HTML for displaying views
+        $this->output->set_content_type('text/html');
 
-        // try GET header fallback (lowercase)
-        if (empty($signatureHeader)) {
-            $signatureHeader = $this->phonepe_lib->CI->input->get_request_header(strtolower($this->phonepe_lib->signature_header), TRUE);
+        // PhonePe Checkout API redirects with txnId in query string
+        $txnId = $this->input->get('txnId');
+
+        if (empty($txnId)) {
+            // Fallback: try POST data
+            $postData = json_decode(trim(file_get_contents('php://input')), true);
+            $txnId = isset($postData['merchantOrderId']) ? $postData['merchantOrderId'] : null;
         }
 
-        // Verify
-        $verified = $this->phonepe_lib->verify_signature($payloadJson, $signatureHeader);
-
-        if (!$verified) {
-            http_response_code(400);
-            echo json_encode(array('error' => 'signature verification failed'));
+        if (empty($txnId)) {
+            // Show error page to user
+            $this->load->view('user/payment_error', array(
+                'error' => 'Invalid payment callback - missing transaction ID'
+            ));
             return;
         }
 
-        $data = json_decode($payloadJson, true);
-        if (empty($data) || !isset($data['merchantOrderId'])) {
-            http_response_code(400);
-            echo json_encode(array('error' => 'invalid payload'));
+        // Get transaction from database
+        $tx = $this->Phonepe_model->get_transaction_by_orderid($txnId);
+
+        if (empty($tx)) {
+            $this->load->view('user/payment_error', array(
+                'error' => 'Transaction not found: ' . $txnId
+            ));
             return;
         }
 
-        $orderId = $data['merchantOrderId'];
-        $status = isset($data['status']) ? $data['status'] : 'unknown';
+        // Verify payment status from PhonePe
+        $statusResult = $this->phonepe_lib->check_status($txnId);
 
-        $this->Phonepe_model->update_transaction_status($orderId, $status, $data);
+        log_message('debug', 'PhonePe Status Check Result: ' . json_encode($statusResult));
 
-        // Respond with success to phonepe
-        echo json_encode(array('success' => true));
+        // Determine actual payment status
+        $status = 'PENDING';
+        $paymentSuccess = false;
+
+        if ($statusResult['success'] && isset($statusResult['response'])) {
+            $statusData = $statusResult['response'];
+
+            // PhonePe status response structure may vary - adjust based on actual response
+            if (isset($statusData['status'])) {
+                $status = $statusData['status'];
+            } elseif (isset($statusData['state'])) {
+                $status = $statusData['state'];
+            } elseif (isset($statusData['code'])) {
+                $status = $statusData['code'];
+            }
+
+            // Check if payment was successful
+            $paymentSuccess = (
+                strtoupper($status) === 'SUCCESS' ||
+                strtoupper($status) === 'COMPLETED' ||
+                strtoupper($status) === 'PAYMENT_SUCCESS'
+            );
+        }
+
+        // Extract plan info from merchant order ID (format: plan_{planId}_{timestamp})
+        $planId = null;
+        $amount = isset($tx['amount']) ? $tx['amount'] : 0;
+
+        if (preg_match('/^plan_([a-z]+)_\d+$/', $txnId, $matches)) {
+            $planId = $matches[1]; // e.g., "basic", "premium", "professional"
+        }
+
+        // Update transaction status in database
+        $this->Phonepe_model->update_transaction_status($txnId, $status, array(
+            'callback_time' => date('Y-m-d H:i:s'),
+            'status' => $status,
+            'plan_id' => $planId,
+            'status_response' => json_encode($statusResult)
+        ));
+
+        // Format amount for display (convert paise to rupees)
+        $amountDisplay = number_format($amount / 100, 2);
+
+        // Show appropriate page based on payment status
+        if ($paymentSuccess) {
+            // TODO: Activate user subscription based on planId
+            // Example: $this->User_model->activate_subscription($userId, $planId, $amount);
+
+            $this->load->view('user/payment_success', array(
+                'transaction' => $tx,
+                'merchantOrderId' => $txnId,
+                'planId' => $planId,
+                'amount' => $amountDisplay
+            ));
+        } else {
+            // Payment failed or cancelled
+            $errorMessage = 'Payment was not completed';
+            if (strtoupper($status) === 'CANCELLED' || strtoupper($status) === 'CANCELED') {
+                $errorMessage = 'Payment was cancelled by user';
+            } elseif (strtoupper($status) === 'FAILED') {
+                $errorMessage = 'Payment failed';
+            }
+
+            $this->load->view('user/payment_error', array(
+                'error' => $errorMessage,
+                'status' => $status,
+                'merchantOrderId' => $txnId
+            ));
+        }
     }
 
     /**

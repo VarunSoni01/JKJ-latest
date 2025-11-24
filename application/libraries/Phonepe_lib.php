@@ -182,10 +182,54 @@ class Phonepe_lib
         );
     }
 
-    // Check status (placeholder - implement as needed)
+    // Check payment status from PhonePe
     public function check_status($merchantOrderId)
     {
-        // Implement status check if needed
-        return array('success' => false, 'error' => 'Not implemented');
+        // Get access token
+        $tokenResult = $this->get_access_token();
+
+        if (!$tokenResult['success']) {
+            return array(
+                'success' => false,
+                'error' => 'Token generation failed'
+            );
+        }
+
+        $accessToken = $tokenResult['access_token'];
+        $verifyUrl = $this->get_verify_url() . '/' . urlencode($merchantOrderId);
+
+        log_message('debug', 'PhonePe Status Check URL: ' . $verifyUrl);
+
+        $ch = curl_init();
+        curl_setopt_array($ch, array(
+            CURLOPT_URL => $verifyUrl,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => array(
+                'Content-Type: application/json',
+                'Authorization: O-Bearer ' . $accessToken
+            ),
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_SSL_VERIFYHOST => false
+        ));
+
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $error = curl_error($ch);
+        curl_close($ch);
+
+        if ($error) {
+            log_message('error', 'PhonePe Status Check Error: ' . $error);
+            return array('success' => false, 'error' => $error);
+        }
+
+        log_message('debug', 'PhonePe Status Response: ' . $response);
+
+        $responseData = json_decode($response, true);
+
+        return array(
+            'success' => $httpCode === 200,
+            'http_code' => $httpCode,
+            'response' => $responseData
+        );
     }
 }
