@@ -14,52 +14,87 @@ class Phonepe extends CI_Controller
 
     /**
      * POST /api/phonepe/initiate
-     * body: { amount, merchantOrderId (optional), customer: {name,email,phone} }
+     * body: { amount, merchantOrderId (optional), customer: {name,email,phone}, message (optional) }
      */
     public function initiate()
     {
-        $input = json_decode(trim(file_get_contents('php://input')), true);
-        if (empty($input) || !isset($input['amount'])) {
-            http_response_code(400);
-            echo json_encode(array('error' => 'amount is required'));
-            return;
+        try {
+            // Parse input
+            $input = json_decode(trim(file_get_contents('php://input')), true);
+            if (empty($input) || !isset($input['amount'])) {
+                http_response_code(400);
+                echo json_encode(array('error' => 'amount is required'));
+                return;
+            }
+
+            $amount = intval($input['amount']);
+            $merchantOrderId = !empty($input['merchantOrderId']) ? $input['merchantOrderId'] : 'ORDER_' . time();
+            $customer = isset($input['customer']) ? $input['customer'] : array();
+            $message = isset($input['message']) ? $input['message'] : 'Payment for order ' . $merchantOrderId;
+
+            // Redirect URL - where PhonePe will redirect user after payment
+            $redirectUrl = site_url('api/phonepe/callback');
+
+            // Call PhonePe initiate API via library
+            $result = $this->phonepe_lib->initiate_payment($merchantOrderId, $amount, $redirectUrl, $customer);
+
+            // Check if token or payment failed
+            if (!$result['success']) {
+                $errorMsg = isset($result['error']) ? $result['error'] : 'Payment initiation failed';
+                $httpCode = isset($result['http_code']) ? $result['http_code'] : 500;
+
+                http_response_code($httpCode);
+                echo json_encode(array(
+                    'success' => false,
+                    'error' => $errorMsg,
+                    'details' => $result,
+                    'debug' => array(
+                        'merchantOrderId' => $merchantOrderId,
+                        'amount' => $amount,
+                        'redirectUrl' => $redirectUrl
+                    )
+                ));
+                return;
+            }
+
+            // Parse successful response
+            $httpCode = $result['http_code'];
+            $responseData = isset($result['response']) ? $result['response'] : array();
+            $redirectPaymentUrl = isset($responseData['redirectUrl']) ? $responseData['redirectUrl'] : null;
+
+            log_message('debug', 'PhonePe Payment Response: ' . json_encode($responseData));
+
+            // Store transaction in database
+            $phonepeTxnId = $merchantOrderId; // Use merchant order ID as txn ID
+            $this->Phonepe_model->insert_transaction($merchantOrderId, $amount, $responseData, $phonepeTxnId, $redirectPaymentUrl);
+            $this->Phonepe_model->update_transaction_status($merchantOrderId, 'PENDING', $responseData, $phonepeTxnId, $redirectPaymentUrl);
+
+            // Return redirect URL to frontend
+            if (!empty($redirectPaymentUrl)) {
+                echo json_encode(array(
+                    'success' => true,
+                    'merchantOrderId' => $merchantOrderId,
+                    'redirectUrl' => $redirectPaymentUrl,
+                    'message' => 'Payment initiated successfully. Redirect user to payment page.'
+                ));
+            } else {
+                http_response_code(400);
+                echo json_encode(array(
+                    'success' => false,
+                    'error' => 'No redirect URL received from PhonePe',
+                    'merchantOrderId' => $merchantOrderId,
+                    'response' => $responseData
+                ));
+            }
+        } catch (Exception $e) {
+            // Handle exceptions
+            log_message('error', 'PhonePe Payment Initiation Error: ' . $e->getMessage());
+            http_response_code(500);
+            echo json_encode(array(
+                'success' => false,
+                'error' => 'Error initiating payment: ' . $e->getMessage()
+            ));
         }
-
-        $amount = intval($input['amount']);
-        $merchantOrderId = !empty($input['merchantOrderId']) ? $input['merchantOrderId'] : 'ORDER' . time();
-        $customer = isset($input['customer']) ? $input['customer'] : array();
-
-        // callback URL that PhonePe will call on completion
-        $callbackUrl = site_url('api/phonepe/callback');
-
-        // Call PhonePe initiate API via library (uses X-VERIFY signature)
-        $result = $this->phonepe_lib->initiate_payment($merchantOrderId, $amount, $callbackUrl, $customer);
-        $decoded = isset($result['api_decoded']) && is_array($result['api_decoded']) ? $result['api_decoded'] : array();
-
-        // Typical response structure may include 'success' boolean, 'data' object with instrumentResponse
-        $dataNode = isset($decoded['data']) && is_array($decoded['data']) ? $decoded['data'] : $decoded; // fallback
-        $phonepeTxnId = isset($dataNode['transactionId']) ? $dataNode['transactionId'] : null;
-        $instrumentUrl = isset($dataNode['instrumentResponse']['redirectInfo']['url']) ? $dataNode['instrumentResponse']['redirectInfo']['url'] : null;
-        $status = isset($decoded['code']) ? $decoded['code'] : (isset($dataNode['state']) ? $dataNode['state'] : 'created');
-
-        // Store transaction
-        $this->Phonepe_model->insert_transaction($merchantOrderId, $amount, $result['init']['payload'], $phonepeTxnId, $instrumentUrl);
-        $this->Phonepe_model->update_transaction_status($merchantOrderId, $status, $decoded, $phonepeTxnId, $instrumentUrl);
-
-        echo json_encode(array(
-            'merchantOrderId' => $merchantOrderId,
-            'status' => $status,
-            'phonepeTxnId' => $phonepeTxnId,
-            'instrumentUrl' => $instrumentUrl,
-            'redirect' => !empty($instrumentUrl),
-            'api' => $decoded,
-            'debug' => array(
-                'http_code' => isset($result['api_raw']['http_code']) ? $result['api_raw']['http_code'] : null,
-                'error' => isset($result['api_raw']['error']) ? $result['api_raw']['error'] : null,
-                'raw_response' => isset($result['api_raw']['response']) ? $result['api_raw']['response'] : null,
-                'request_url' => rtrim($this->phonepe_lib->get_base_url(), '/') . $this->phonepe_lib->initiate_path
-            )
-        ));
     }
 
     /**

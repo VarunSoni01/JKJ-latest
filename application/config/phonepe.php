@@ -8,40 +8,26 @@ defined('BASEPATH') or exit('No direct script access allowed');
 | Adjust the implementation in `Phonepe_lib` if PhonePe requires a different scheme.
 */
 
-// Environment & credentials (TEST values; replace with production credentials before go-live)
-$config['phonepe_env'] = 'sandbox'; // sandbox|production
-$config['phonepe_merchant_id'] = 'PGTESTPAYUAT'; // TEST merchant id
-$config['phonepe_merchant_key'] = 'YWQzYmQyNDYtODFkMy00NmEyLTg4ZDktYmYzODIzY2E0ZGNi'; // TEST secret used for signing
+// Environment & credentials
+$config['phonepe_env'] = 'production'; // sandbox|production
 
-/*
-| Base URLs: confirm with official PhonePe docs. These may differ.
-| Common patterns (example only):
-|   Sandbox: https://api-preprod.phonepe.com/apis/merchant-simulator
-|   Production: https://api.phonepe.com/apis/merchant
-| Update below when you have verified endpoints.
-*/
-$config['phonepe_base_urls'] = array(
-    'sandbox' => 'https://api-preprod.phonepe.com/apis/pg-sandbox', // PhonePe preprod/sandbox endpoint
-    'production' => 'https://api.phonepe.com/apis/hermes'          // PhonePe production host
+// Your PhonePe credentials - Using production credentials for testing (as per working example)
+$config['phonepe_client_id'] = 'SU2504251905004295395371'; // Production Client ID from working code
+$config['phonepe_client_secret'] = '2a1e1926-8d1a-49a4-a3c2-f157b7ea4e55'; // Production Client Secret from working code
+$config['phonepe_client_version'] = '1'; // Client Version
+
+// API URLs - Checkout API (OAuth-based)
+$config['phonepe_token_urls'] = array(
+    'sandbox' => 'https://api-preprod.phonepe.com/apis/pg-sandbox/v1/oauth/token',
+    'production' => 'https://api.phonepe.com/apis/identity-manager/v1/oauth/token'
 );
 
-// API paths (placeholders). Adjust to real PhonePe endpoints if they differ.
-$config['phonepe_initiate_path'] = '/pg/v1/pay';     // initiate payment
-$config['phonepe_verify_path']  = '/pg/v1/status';  // status/verify
+$config['phonepe_checkout_urls'] = array(
+    'sandbox' => 'https://api-preprod.phonepe.com/apis/pg-sandbox/checkout/v2/pay',
+    'production' => 'https://api.phonepe.com/apis/pg/checkout/v2/pay'
+);
 
-// Signature header used for HMAC or X-VERIFY style. Adjust if PhonePe requires different naming.
-$config['phonepe_signature_header'] = 'X-PHONEPE-SIGNATURE';
-
-// Salt credentials for X-VERIFY header (PhonePe preprod/prod spec). Replace with real values.
-$config['phonepe_salt_key']   = '099eb0cd-02cf-4e2a-8aca-3e6c6aff0399'; //Test Salt Key
-$config['phonepe_salt_index'] = '1';
-
-/*
-| Implementation notes:
-| 1. Amount conversion: library auto-converts rupees (<1000) to paise.
-| 2. Signature: current placeholder is base64(HMAC_SHA256(payloadJson, merchant_key)).
-|    Replace with official formula if PhonePe requires path + salt concatenation or additional hashing.
-| 3. Redirect URL: controller extracts instrumentResponse.redirectInfo.url when present.
-| 4. Status polling: /status endpoint appended with merchantId & merchantOrderId query parameters.
-| 5. SECURITY: never log merchant_key; only log merchant_id & environment.
-*/
+$config['phonepe_verify_urls'] = array(
+    'sandbox' => 'https://api-preprod.phonepe.com/apis/pg-sandbox/v1/status',
+    'production' => 'https://api.phonepe.com/apis/hermes/v1/status'
+);

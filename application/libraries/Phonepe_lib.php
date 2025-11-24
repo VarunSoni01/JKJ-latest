@@ -5,14 +5,12 @@ class Phonepe_lib
 {
     protected $CI;
     protected $env;
-    protected $merchant_id;
-    protected $merchant_key;
-    protected $base_urls;
-    protected $signature_header;
-    protected $salt_key;
-    protected $salt_index;
-    public $initiate_path;
-    public $verify_path;
+    protected $client_id;
+    protected $client_secret;
+    protected $client_version;
+    protected $token_urls;
+    protected $checkout_urls;
+    protected $verify_urls;
 
     public function __construct()
     {
@@ -20,143 +18,174 @@ class Phonepe_lib
         $this->CI->config->load('phonepe', TRUE);
 
         $this->env              = $this->CI->config->item('phonepe_env', 'phonepe') ?: 'sandbox';
-        $this->merchant_id      = $this->CI->config->item('phonepe_merchant_id', 'phonepe') ?: '';
-        $this->merchant_key     = $this->CI->config->item('phonepe_merchant_key', 'phonepe') ?: '';
-        $this->base_urls        = $this->CI->config->item('phonepe_base_urls', 'phonepe') ?: array();
-        $this->signature_header = $this->CI->config->item('phonepe_signature_header', 'phonepe') ?: 'X-PHONEPE-SIGNATURE';
-        $this->salt_key         = $this->CI->config->item('phonepe_salt_key', 'phonepe') ?: '';
-        $this->salt_index       = $this->CI->config->item('phonepe_salt_index', 'phonepe') ?: '1';
-        $this->initiate_path    = $this->CI->config->item('phonepe_initiate_path', 'phonepe') ?: '/pg/v1/pay';
-        $this->verify_path      = $this->CI->config->item('phonepe_verify_path', 'phonepe') ?: '/pg/v1/status';
+        $this->client_id        = $this->CI->config->item('phonepe_client_id', 'phonepe') ?: '';
+        $this->client_secret    = $this->CI->config->item('phonepe_client_secret', 'phonepe') ?: '';
+        $this->client_version   = $this->CI->config->item('phonepe_client_version', 'phonepe') ?: '1';
+        $this->token_urls       = $this->CI->config->item('phonepe_token_urls', 'phonepe') ?: array();
+        $this->checkout_urls    = $this->CI->config->item('phonepe_checkout_urls', 'phonepe') ?: array();
+        $this->verify_urls      = $this->CI->config->item('phonepe_verify_urls', 'phonepe') ?: array();
 
-        $base = isset($this->base_urls[$this->env]) ? $this->base_urls[$this->env] : '';
-        log_message('debug', 'PhonePe Config Loaded: env=' . $this->env . ' merchant_id=' . $this->merchant_id . ' base_url=' . $base);
+        log_message('debug', 'PhonePe Config Loaded: env=' . $this->env . ' client_id=' . $this->client_id);
     }
 
-    public function get_base_url()
+    public function get_token_url()
     {
-        return isset($this->base_urls[$this->env]) ? $this->base_urls[$this->env] : '';
+        return isset($this->token_urls[$this->env]) ? $this->token_urls[$this->env] : '';
     }
 
-    // Build initiate payload: JSON -> base64 -> X-VERIFY -> wrapper {request: b64}
-    public function create_initiate_payload($merchantOrderId, $amount, $callbackUrl, $customer = array())
+    public function get_checkout_url()
     {
-        $amt = (int)$amount;
-        if ($amt < 1000) {
-            $amt = $amt * 100; // convert rupees to paise if it looks like rupees
+        return isset($this->checkout_urls[$this->env]) ? $this->checkout_urls[$this->env] : '';
+    }
+
+    public function get_verify_url()
+    {
+        return isset($this->verify_urls[$this->env]) ? $this->verify_urls[$this->env] : '';
+    }
+
+    // Get OAuth access token
+    public function get_access_token()
+    {
+        $tokenUrl = $this->get_token_url();
+
+        $postData = http_build_query(array(
+            'client_id' => $this->client_id,
+            'client_version' => $this->client_version,
+            'client_secret' => $this->client_secret,
+            'grant_type' => 'client_credentials'
+        ));
+
+        $ch = curl_init();
+        curl_setopt_array($ch, array(
+            CURLOPT_URL => $tokenUrl,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $postData,
+            CURLOPT_HTTPHEADER => array('Content-Type: application/x-www-form-urlencoded'),
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_SSL_VERIFYHOST => false
+        ));
+
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $error = curl_error($ch);
+        curl_close($ch);
+
+        if ($error) {
+            log_message('error', 'PhonePe Token Error: ' . $error);
+            return array('success' => false, 'error' => $error);
         }
 
-        // Extract customer details or use defaults
-        $userId = isset($customer['userId']) ? $customer['userId'] : 'MUID' . time();
-        $phone = isset($customer['phone']) ? $customer['phone'] : '9999999999';
+        $result = json_decode($response, true);
 
-        $payload = array(
-            'merchantId'            => $this->merchant_id,
-            'merchantTransactionId' => (string)$merchantOrderId,
-            'merchantUserId'        => (string)$userId,
-            'amount'                => $amt,
-            'redirectUrl'           => $callbackUrl,
-            'redirectMode'          => 'REDIRECT',
-            'callbackUrl'           => $callbackUrl,
-            'mobileNumber'          => $phone,
-            'paymentInstrument'     => array(
-                'type' => 'PAY_PAGE'
+        if ($httpCode === 200 && isset($result['access_token'])) {
+            log_message('debug', 'PhonePe Access Token obtained successfully');
+            return array('success' => true, 'access_token' => $result['access_token']);
+        }
+
+        log_message('error', 'PhonePe Token Response: ' . $response);
+        return array('success' => false, 'error' => 'Failed to get access token', 'response' => $result);
+    }
+
+    // Initiate payment with OAuth token
+    public function initiate_payment($merchantOrderId, $amount, $callbackUrl, $customer = array())
+    {
+        // Get access token first
+        $tokenResult = $this->get_access_token();
+
+        if (!$tokenResult['success']) {
+            return array(
+                'success' => false,
+                'error' => 'Token generation failed',
+                'details' => $tokenResult
+            );
+        }
+
+        $accessToken = $tokenResult['access_token'];
+
+        // Convert amount to paise
+        $amt = (int)$amount;
+        if ($amt < 1000) {
+            $amt = $amt * 100;
+        }
+
+        // Extract customer details
+        $userId = isset($customer['userId']) ? $customer['userId'] : 'USER' . time();
+        $username = isset($customer['name']) ? $customer['name'] : 'Guest';
+        $phone = isset($customer['phone']) ? $customer['phone'] : '9999999999';
+        $accountType = isset($customer['accountType']) ? $customer['accountType'] : 'basic';
+
+        // Build payment payload
+        $paymentData = array(
+            'merchantOrderId' => $merchantOrderId,
+            'amount' => $amt,
+            'expireAfter' => 1500,
+            'metaInfo' => array(
+                'udf1' => (string)$userId,
+                'udf2' => $username,
+                'udf3' => $phone,
+                'udf4' => $accountType
+            ),
+            'paymentFlow' => array(
+                'type' => 'PG_CHECKOUT',
+                'message' => 'Payment for ' . $merchantOrderId,
+                'merchantUrls' => array(
+                    'redirectUrl' => $callbackUrl . '?txnId=' . $merchantOrderId
+                )
             )
         );
 
-        $json = json_encode($payload, JSON_UNESCAPED_SLASHES);
-        $b64  = base64_encode($json);
-        $signature   = $this->build_x_verify($b64, $this->initiate_path);
-        $requestBody = json_encode(array('request' => $b64), JSON_UNESCAPED_SLASHES);
+        $paymentJson = json_encode($paymentData);
+        $checkoutUrl = $this->get_checkout_url();
+
+        log_message('debug', 'PhonePe Checkout URL: ' . $checkoutUrl);
+        log_message('debug', 'PhonePe Payment Data: ' . $paymentJson);
+
+        // Make payment request
+        $ch = curl_init();
+        curl_setopt_array($ch, array(
+            CURLOPT_URL => $checkoutUrl,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $paymentJson,
+            CURLOPT_HTTPHEADER => array(
+                'Content-Type: application/json',
+                'Authorization: O-Bearer ' . $accessToken
+            ),
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_SSL_VERIFYHOST => false
+        ));
+
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $error = curl_error($ch);
+        curl_close($ch);
+
+        if ($error) {
+            log_message('error', 'PhonePe Payment Error: ' . $error);
+            return array(
+                'success' => false,
+                'error' => $error,
+                'http_code' => $httpCode
+            );
+        }
+
+        log_message('debug', 'PhonePe Payment Response: ' . $response);
+
+        $responseData = json_decode($response, true);
 
         return array(
-            'payload'      => $payload,
-            'json'         => $json,
-            'base64'       => $b64,
-            'signature'    => $signature,
-            'request_body' => $requestBody
+            'success' => $httpCode === 200,
+            'http_code' => $httpCode,
+            'response' => $responseData,
+            'raw_response' => $response
         );
     }
 
-    // X-VERIFY = sha256(base64Payload + path + saltKey) + "###" + saltIndex
-    protected function build_x_verify($base64Payload, $path)
-    {
-        $raw  = $base64Payload . $path . $this->salt_key;
-        $hash = hash('sha256', $raw);
-        return $hash . '###' . $this->salt_index;
-    }
-
-    // Basic helper for callback verification (may differ per official spec)
-    public function verify_signature($payloadJson, $signature)
-    {
-        if (empty($this->salt_key)) return false;
-        $b64 = base64_encode($payloadJson);
-        $expected = hash('sha256', $b64 . $this->initiate_path . $this->salt_key) . '###' . $this->salt_index;
-        return hash_equals($expected, $signature);
-    }
-
-    // Generic HTTP helper
-    public function send_request($path, $method = 'POST', $payloadJson = null, $extraHeaders = array())
-    {
-        $url = rtrim($this->get_base_url(), '/') . $path;
-
-        $ch = curl_init();
-        $headers = array('Content-Type: application/json');
-        if ($payloadJson !== null) {
-            $headers[] = 'Content-Length: ' . strlen($payloadJson);
-        }
-        if (!empty($extraHeaders)) {
-            $headers = array_merge($headers, $extraHeaders);
-        }
-
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); // enable true in production
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-
-        if (strtoupper($method) === 'POST') {
-            curl_setopt($ch, CURLOPT_POST, true);
-            if ($payloadJson !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, $payloadJson);
-        }
-
-        $resp = curl_exec($ch);
-        $err  = curl_error($ch);
-        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-
-        return array('http_code' => $code, 'response' => $resp, 'error' => $err);
-    }
-
-    // Initiate payment
-    public function initiate_payment($merchantOrderId, $amount, $callbackUrl, $customer = array())
-    {
-        $init   = $this->create_initiate_payload($merchantOrderId, $amount, $callbackUrl, $customer);
-        $path   = $this->initiate_path;
-
-        log_message('debug', 'PhonePe Initiate Request URL: ' . rtrim($this->get_base_url(), '/') . $path);
-        log_message('debug', 'PhonePe Initiate Payload (base64): ' . $init['base64']);
-        log_message('debug', 'PhonePe Initiate X-VERIFY: ' . $init['signature']);
-
-        $resp   = $this->send_request($path, 'POST', $init['request_body'], array('X-VERIFY: ' . $init['signature']));
-        $decode = json_decode($resp['response'], true);
-
-        log_message('debug', 'PhonePe Initiate Response HTTP Code: ' . $resp['http_code']);
-        log_message('debug', 'PhonePe Initiate Response Body: ' . $resp['response']);
-        if (!empty($resp['error'])) {
-            log_message('error', 'PhonePe Initiate cURL Error: ' . $resp['error']);
-        }
-
-        return array('init' => $init, 'api_raw' => $resp, 'api_decoded' => $decode);
-    }
-
-    // Check status: /pg/v1/status/{merchantId}/{merchantTransactionId}
+    // Check status (placeholder - implement as needed)
     public function check_status($merchantOrderId)
     {
-        $path = rtrim($this->verify_path, '/') . '/' . urlencode($this->merchant_id) . '/' . urlencode($merchantOrderId);
-        $sig  = $this->build_x_verify('', $path); // some specs use empty base64 for status
-        $resp = $this->send_request($path, 'GET', null, array('X-VERIFY: ' . $sig));
-        $decode = json_decode($resp['response'], true);
-        return array('api_raw' => $resp, 'api_decoded' => $decode);
+        // Implement status check if needed
+        return array('success' => false, 'error' => 'Not implemented');
     }
 }
