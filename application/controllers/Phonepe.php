@@ -34,9 +34,6 @@ class Phonepe extends CI_Controller
             $message = isset($input['message']) ? $input['message'] : 'Payment for order ' . $merchantOrderId;
             $userNumber = isset($customer['phone']) ? $customer['phone'] : '';
 
-            $userNumber = '9893758628'; // TEMP OVERRIDE FOR TESTING
-
-
             if (empty($userNumber)) {
                 http_response_code(400);
                 echo json_encode(array('error' => 'Customer phone number is required'));
@@ -156,9 +153,11 @@ class Phonepe extends CI_Controller
                 $accountType = isset($orderData['metaInfo']['account_type']) ? $orderData['metaInfo']['account_type'] : 'standard';
 
                 // Prepare data for payment result view
+                $amount = isset($orderData['amount']) ? $orderData['amount'] : null;
+                $amount = $amount ? ($amount >= 1000 ? $amount / 100 : $amount) : null; // Convert paise to rupees if needed
                 $viewData = array(
                     'merchantOrderId' => $txnid,
-                    'amount' => isset($orderData['amount']) ? $orderData['amount'] : null,
+                    'amount' => $amount,
                     'transactionId' => isset($orderData['orderId']) ? $orderData['orderId'] : null
                 );
 
