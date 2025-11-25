@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Jeevan Ka Jal - User Authentication</title>
-    <link rel="icon" type="image/png" href="assets/images/jkj-logo.png" />
+    <link rel="icon" type="image/png" href="<?php echo base_url('assets/images/jkj-logo.png'); ?>" />
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.8.1/font/bootstrap-icons.min.css" rel="stylesheet" />
@@ -27,7 +27,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background-image: url('assets/images/bg-image.png');
+            background-image: url('<?php echo base_url('assets/images/bg-image.png'); ?>');
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
@@ -381,7 +381,7 @@
 <body>
     <div class="auth-container">
         <div class="logo-container">
-            <img src="assets/images/jkj-logo.png" alt="Jeevan Ka Jal Logo" class="logo-img" />
+            <img src="<?php echo base_url('assets/images/jkj-logo.png'); ?>" alt="Jeevan Ka Jal Logo" class="logo-img" />
             <h1>Jeevan Ka Jal</h1>
         </div>
 

@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Dashboard - Jeevan Ka Jal</title>
-    <link rel="icon" type="image/png" href="assets/images/jkj-logo.png" />
+    <link rel="icon" type="image/png" href="<?php echo base_url('assets/images/jkj-logo.png'); ?>" />
     <style>
         :root {
             --bg-1: #fffaf5;
@@ -33,7 +33,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background-image: url('assets/images/bg-image.png');
+            background-image: url('<?php echo base_url("assets/images/bg-image.png"); ?>');
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
@@ -531,7 +531,7 @@
     <header class="site-header">
         <div class="brand">
             <div class="brand-accent">
-                <img src="assets/images/jkj-logo.png" alt="Jeevan Ka Jal" class="logo-img" />
+                <img src="<?php echo base_url('assets/images/jkj-logo.png'); ?>" alt="Jeevan Ka Jal" class="logo-img" />
             </div>
             <div class="brand-text">
                 <div class="brand-name">Jeevan Ka Jal</div>
@@ -659,52 +659,14 @@
 </body>
 
 <script>
-    // Check if user is already verified within the last 2 hours
-    const checkVerificationStatus = () => {
-        const isVerified = localStorage.getItem('isVerified');
-        const verificationTime = localStorage.getItem('verificationTime');
-        const userNumber = localStorage.getItem('userNumber');
-        const userToken = localStorage.getItem('userToken');
-        const expiryTime = localStorage.getItem('expiryTime');
-
-        if (isVerified === 'true' && userNumber) {
-            // Prepare API request
-            const apiUrl = '<?php echo base_url('validate-user'); ?>';
-            const requestData = {
-                user_number: userNumber,
-                user_token: userToken
-            };
-
-            // Call API to verify token
-            fetch(apiUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify(requestData)
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        window.location.href = '<?php echo site_url('campaigns'); ?>';
-                    } else {
-                        // Token expired or invalid, clear localStorage
-                        localStorage.removeItem('isVerified');
-                        localStorage.removeItem('verificationTime');
-                        localStorage.removeItem('userNumber');
-                        localStorage.removeItem('userToken');
-                        localStorage.removeItem('expiryTime');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error verifying token:', error);
-                });
-
-        }
-    };
-
-    // Call the checkVerificationStatus function on page load
-    window.onload = checkVerificationStatus;
+    const baseUrl = '<?php echo base_url(); ?>';
+</script>
+<script src="<?php echo base_url('assets/js/common-js.js'); ?>"></script>
+<script>
+    const checkData = checkVerificationStatus();
+    if (checkData) {
+        window.location.href = '<?php echo site_url('campaigns'); ?>';
+    }
 </script>
 
 </html>

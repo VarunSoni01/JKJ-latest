@@ -8,8 +8,8 @@
     <link rel="icon" type="image/png" href="./images/jkj-logo.png" />
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-    <link rel="stylesheet" href="assets/css/util.css">
-    <link rel="stylesheet" href="assets/css/main.css">
+    <link rel="stylesheet" href="<?php echo base_url('assets/css/util.css'); ?>">
+    <link rel="stylesheet" href="<?php echo base_url('assets/css/main.css'); ?>">
 
     <script src="https://www.gstatic.com/firebasejs/9.21.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.21.0/firebase-auth-compat.js"></script>
@@ -244,7 +244,7 @@
                 </form>
 
                 <div class="login100-more"
-                    style="background-image: url('assets/images/bg-04.jpg'); background-size:cover; background-position: center; background-repeat: no-repeat;">
+                    style="background-image: url('<?php echo base_url("assets/images/bg-04.jpg"); ?>'); background-size:cover; background-position: center; background-repeat: no-repeat;">
                 </div>
             </div>
         </div>
@@ -266,7 +266,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 
-    <script src="assets/js/backend.js"></script>
+    <script src="<?php echo base_url('assets/js/backend.js'); ?>"></script>
 
     <script>
         $('.input100').each(function() {
@@ -346,7 +346,6 @@
                     if (verifyResult.statusCode == 200) {
                         checkAndUpdateNumber(mobileNumber);
                         // document.getElementById('spinner-overlay').style.display = 'none';
-                        // window.location.href = 'assets/select-approach.html';
                     } else {
                         document.getElementById('spinner-overlay').style.display = 'none';
                         sendOTP();
@@ -370,7 +369,7 @@
 
             if (isVerified && verificationTime && (currentTime - verificationTime < sevenDays)) {
                 // Redirect to image-content.html if verified within the last 2 hours
-                window.location.href = 'assets/select-approach.html';
+                window.location.href = '<?php echo base_url('assets/select-approach.html'); ?>';
                 // console.log("Updated");
             } else {
                 // console.log("Not Updated");
@@ -459,7 +458,7 @@
                         localStorage.setItem('isVerified', 'true');
                         localStorage.setItem('verificationTime', new Date().getTime());
 
-                        window.location.href = 'assets/select-approach.html';
+                        window.location.href = '<?php echo base_url('assets/select-approach.html'); ?>';
                     } else {
                         alert("Your account is deactivated. Please contact support.");
                     }
@@ -489,7 +488,7 @@
                     localStorage.setItem('isVerified', 'true');
                     localStorage.setItem('verificationTime', new Date().getTime());
 
-                    window.location.href = 'assets/select-approach.html';
+                    window.location.href = '<?php echo base_url('assets/select-approach.html'); ?>';
                     // console.log("User added successfully.");
                 }
             } catch (error) {

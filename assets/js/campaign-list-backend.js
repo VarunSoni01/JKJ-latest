@@ -88,35 +88,50 @@ function setCookie(name, value, days) {
 }
 
 async function fetchCampaigns() {
+    console.log("Fetching campaigns...");
     try {
         // Retrieve the mobile number from the cookie
-        const mobileNumber = getCookie('mobileNumber');
-        if (!mobileNumber) {
-            window.location = "";
-            return;
-        }
+        // const mobileNumber = getCookie('mobileNumber');
+        // if (!mobileNumber) {
+        //     window.location = "";
+        //     return;
+        // }
 
-        // Fetch user data
-        const userDocRef = db.collection("users").doc(mobileNumber);
-        const userDoc = await userDocRef.get();
+        // // Fetch user data
+        // const userDocRef = db.collection("users").doc(mobileNumber);
+        // const userDoc = await userDocRef.get();
 
-        if (!userDoc.exists) {
-            alert(`No document found for mobile number: ${mobileNumber}`);
-            return;
-        }
+        // if (!userDoc.exists) {
+        //     alert(`No document found for mobile number: ${mobileNumber}`);
+        //     return;
+        // }
 
-        const userData = userDoc.data();
-        const userCampaigns = userData.campaigns || [];
+        // const userData = userDoc.data();
+        // const userCampaigns = userData.campaigns || [];
 
-        // Fetch default campaign names
-        const defaultCollectionRef = db.collection("Default");
-        const querySnapshot = await defaultCollectionRef.get();
+        // // Fetch default campaign names
+        // const defaultCollectionRef = db.collection("Default");
+        // const querySnapshot = await defaultCollectionRef.get();
 
+        // const defaultNames = [];
+        // querySnapshot.forEach((doc) => {
+        //     const name = doc.data().name;
+        //     if (name) defaultNames.push(name);
+        // });
+
+        // fetch all campaigns for testing
+        const userCampaigns = [];
         const defaultNames = [];
+
+        const campaignsRef = db.collection("campaign-name");
+        const querySnapshot = await campaignsRef.get();
+
         querySnapshot.forEach((doc) => {
             const name = doc.data().name;
             if (name) defaultNames.push(name);
         });
+
+
 
         // Combine user-specific and default campaigns
         const allCampaigns = [...new Set([...userCampaigns, ...defaultNames])]; // remove duplicates
@@ -152,7 +167,7 @@ async function fetchCampaigns() {
         campaignNameSnapshot.forEach(doc => {
             const campaignData = doc.data();
             const campaignName = campaignData.name || "Unnamed Campaign";
-            const campaignThumbnail = campaignData.thumbnail || "assets/images/default-thumbnail.png";
+            const campaignThumbnail = campaignData.thumbnail || baseUrl + "assets/images/default-thumbnail.png";
 
             // Create container for each campaign
             const campaignContainer = document.createElement('div');
@@ -163,7 +178,7 @@ async function fetchCampaigns() {
             // campaignImage.src = campaignThumbnail;
             campaignImage.alt = campaignName;
             campaignImage.className = "thumbnail";
-            campaignImage.src = "assets/images/image-loading-placeholder.png"; // Small placeholder image
+            campaignImage.src = baseUrl + "assets/images/image-loading-placeholder.png"; // Small placeholder image
             campaignImage.setAttribute('loading', 'lazy'); // Lazy loading
 
             // Start loading actual image
@@ -216,37 +231,42 @@ function getCookie(name) {
 }
 
 // Check if user is already verified within the last 2 hours
-const checkVerificationStatus = () => {
-    const isVerified = localStorage.getItem('isVerified');
-    const verificationTime = localStorage.getItem('verificationTime');
-    const currentTime = new Date().getTime();
-    const sevenDays = 7 * 24 * 60 * 60 * 1000; // 7 days in milliseconds
+// const checkVerificationStatus = () => {
+//     const isVerified = localStorage.getItem('isVerified');
+//     const verificationTime = localStorage.getItem('verificationTime');
+//     const currentTime = new Date().getTime();
+//     const sevenDays = 7 * 24 * 60 * 60 * 1000; // 7 days in milliseconds
 
-    if (isVerified && verificationTime && (currentTime - verificationTime < sevenDays)) {
-        console.log("User verified.");
-        return true;
-    } else {
-        console.log(isVerified, verificationTime, currentTime - verificationTime < sevenDays);
-        console.log("User not verified or verification expired.");
-        window.location = baseUrl; // Redirect to home/login page;
-        return false;
-    }
-};
+//     if (isVerified && verificationTime && (currentTime - verificationTime < sevenDays)) {
+//         console.log("User verified.");
+//         return true;
+//     } else {
+//         console.log(isVerified, verificationTime, currentTime - verificationTime < sevenDays);
+//         console.log("User not verified or verification expired.");
+//         window.location = baseUrl; // Redirect to home/login page;
+//         return false;
+//     }
+// };
 
 // Initialize authentication and page load
 async function initializePage() {
     // First check if there's a token in URL
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.has('token') && urlParams.has('mobile')) {
-        // Authenticate with token (will redirect on success)
-        await authenticateWithToken();
-        return; // Stop here as authenticateWithToken will redirect
-    }
+    // const urlParams = new URLSearchParams(window.location.search);
+    // if (urlParams.has('token') && urlParams.has('mobile')) {
+    //     // Authenticate with token (will redirect on success)
+    //     await authenticateWithToken();
+    //     return; // Stop here as authenticateWithToken will redirect
+    // }
 
     // Otherwise check existing session
+    const verificationStatus = checkVerificationStatus();
+    // console.log("Verification Status:", verificationStatus);
     if (checkVerificationStatus()) {
+        console.log("User verified, loading campaigns...");
         // Call the function to fetch and display campaigns
         fetchCampaigns();
+    } else {
+        // window.location = baseUrl; // Redirect to home/login page;
     }
 }
 

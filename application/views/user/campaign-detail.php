@@ -69,6 +69,12 @@
 </body>
 
 <script>
+    const baseUrl = '<?php echo base_url(); ?>';
+</script>
+
+<script src=" <?php echo base_url('assets/js/common-js.js'); ?>"></script>
+
+<script>
     // Firebase configuration and initialization
     const firebaseConfig = {
         apiKey: "AIzaSyCqbFW9VUAXKhrLdtqSXhpYFzInCASkrXA",
@@ -122,13 +128,13 @@
             // Use the images array in your application
             // For example, dynamically display images
             // images.forEach((url) => {
-               // const img = document.createElement("img");
-                // img.src = url;
-                // img.alt = "Campaign Image";
-                // img.style.width = "100%";
-                // img.style.pointerEvents = "none";
-                // img.style.userSelect = "none";
-                // document.body.appendChild(img);
+            // const img = document.createElement("img");
+            // img.src = url;
+            // img.alt = "Campaign Image";
+            // img.style.width = "100%";
+            // img.style.pointerEvents = "none";
+            // img.style.userSelect = "none";
+            // document.body.appendChild(img);
             // });
             images.forEach((url) => {
                 const img = document.createElement("img");
@@ -155,19 +161,28 @@
     }
 
     // Check if user is already verified within the last 2 hours
-    const checkVerificationStatus = () => {
-        const isVerified = localStorage.getItem('isVerified');
-        const verificationTime = localStorage.getItem('verificationTime');
-        const currentTime = new Date().getTime();
-        const sevenDays = 28 * 24 * 60 * 60 * 1000; // 28 days in milliseconds
+    // const checkVerificationStatus = () => {
+    //     const isVerified = localStorage.getItem('isVerified');
+    //     const verificationTime = localStorage.getItem('verificationTime');
+    //     const currentTime = new Date().getTime();
+    //     const sevenDays = 28 * 24 * 60 * 60 * 1000; // 28 days in milliseconds
 
-        if (isVerified && verificationTime && (currentTime - verificationTime < sevenDays)) {} else {
-            window.location.href = "";
+    //     if (isVerified && verificationTime && (currentTime - verificationTime < sevenDays)) {} else {
+    //         window.location.href = "";
+    //     }
+    // };
+
+    function checkLogin() {
+        const verificationStatus = checkVerificationStatus();
+        if (!verificationStatus) {
+            window.location.href = '<?php echo base_url(); ?>';
         }
-    };
+    }
+
+
 
     // Call the checkVerificationStatus function on page load
-    window.onload = checkVerificationStatus();
+    window.onload = checkLogin();
 
 
     // Call the function to fetch campaigns

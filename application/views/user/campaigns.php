@@ -5,13 +5,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Jeevan Ka Jal - Editions</title>
-    <link rel="icon" type="image/png" href="assets/images/jkj-logo.png" />
+    <link rel="icon" type="image/png" href="<?php echo base_url('assets/images/jkj-logo.png'); ?>" />
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" />
 
-    <link rel="stylesheet" href="assets/css/user-header.css" />
-    <link rel="stylesheet" href="assets/css/user-listing.css" />
-    <link rel="stylesheet" href="assets/css/user-footer.css" />
+    <link rel="stylesheet" href="<?php echo base_url('assets/css/user-header.css'); ?>" />
+    <link rel="stylesheet" href="<?php echo base_url('assets/css/user-listing.css'); ?>" />
+    <link rel="stylesheet" href="<?php echo base_url('assets/css/user-footer.css'); ?>" />
     <style>
         body {
             font-family: "Poppins", sans-serif;
@@ -64,7 +64,7 @@
     <header>
         <nav class="navbar">
             <div class="logo d-flex align-items-center">
-                <img src="assets/images/jkj-logo.png" alt="Jeevan Ka Jal Logo" class="logo-img" />
+                <img src="<?php echo base_url('assets/images/jkj-logo.png'); ?>" alt="Jeevan Ka Jal Logo" class="logo-img" />
                 <a href="#">Jeevan Ka Jal</a>
             </div>
         </nav>
@@ -116,7 +116,8 @@
     <!-- Import Backend Script -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
-    <script src="assets/js/campaign-list-backend.js"></script>
+    <script src=" <?php echo base_url('assets/js/common-js.js'); ?>"></script>
+    <script src="<?php echo base_url('assets/js/campaign-list-backend.js'); ?>"></script>
 </body>
 
 </html>

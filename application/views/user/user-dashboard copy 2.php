@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Jeevan Ka Jal - Welcome</title>
-    <link rel="icon" type="image/png" href="assets/images/jkj-logo.png" />
+    <link rel="icon" type="image/png" href="<?php echo base_url('assets/images/jkj-logo.png'); ?>" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.8.1/font/bootstrap-icons.min.css" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 
@@ -278,7 +278,7 @@
     <div class="container">
         <!-- Header -->
         <div class="header">
-            <img src="assets/images/jkj-logo.png" alt="Logo" class="logo" />
+            <img src="<?php echo base_url('assets/images/jkj-logo.png'); ?>" alt="Logo" class="logo" />
             <h1>Jeevan Ka Jal</h1>
             <p>Welcome to our platform</p>
         </div>
