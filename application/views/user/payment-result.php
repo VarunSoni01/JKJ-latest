@@ -397,7 +397,7 @@
                     <?php endif; ?>
                 </div>
                 <div class="actions">
-                    <a href="<?php echo site_url('user/dashboard'); ?>" class="btn">Go to Dashboard</a>
+                    <a href="<?php echo site_url('campaigns'); ?>" class="btn">Go to Dashboard</a>
                     <a href="<?php echo site_url('plans'); ?>" class="btn secondary">View Plans</a>
                 </div>
             <?php else: ?>
@@ -428,12 +428,17 @@
                 <?php endif; ?>
                 <div class="actions">
                     <a href="<?php echo site_url('plans'); ?>" class="btn">Try Again</a>
-                    <a href="<?php echo site_url('user/dashboard'); ?>" class="btn secondary">Go to Dashboard</a>
+                    <a href="<?php echo site_url('campaigns'); ?>" class="btn secondary">Go to Dashboard</a>
                 </div>
             <?php endif; ?>
         </div>
     </div>
 </body>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
 
 
 <script>
@@ -463,14 +468,14 @@
         const verificationTime = <?php echo isset($verificationTime) ? json_encode($verificationTime) : json_encode(date('Y-m-d H:i:s')); ?>;
 
 
-        //add this user in firebase also
+        // Add this user in firebase also
+        (async function() {
+            const userDocRef = firestore.collection("users").doc(userNumber);
 
-        const userDocRef = firestore.collection("users").doc(userNumber);
-
-        try {
-            const userDoc = await userDocRef.get();
-            if (!userDoc.exists) {
-                if (operationType === 'add') {
+            try {
+                const userDoc = await userDocRef.get();
+                if (!userDoc.exists) {
+                    console.log("Adding user to Firebase");
                     const user_id = Math.random().toString(36).substring(2, 15);
                     const registration_date = firebase.firestore.FieldValue.serverTimestamp();
                     const last_update = firebase.firestore.FieldValue.serverTimestamp();
@@ -484,13 +489,14 @@
                         last_update: last_update,
                         campaigns: [] // Add campaign directly while registering
                     });
+                    console.log("User added successfully");
+                } else {
+                    console.log("User already exists in Firebase");
                 }
+            } catch (error) {
+                console.error('Error adding user to Firebase:', error);
             }
-
-        } catch (error) {
-            // console.error(`Error updating document for mobile number: ${mobileNumber}`, error);
-        }
-
+        })();
 
 
         // Save to localStorage

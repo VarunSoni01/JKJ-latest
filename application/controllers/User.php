@@ -126,4 +126,36 @@ class User extends CI_Controller
             echo json_encode(array('success' => false, 'message' => 'Invalid user token.'));
         }
     }
+
+    public function updateUserToken()
+    {
+        // Set JSON response header
+        header('Content-Type: application/json');
+
+        // Read JSON input
+        $input = json_decode(file_get_contents('php://input'), true);
+
+        $userNumber = isset($input['user_number']) ? $input['user_number'] : null;
+        $newToken = $this->User_model->generate_user_token();
+
+        if (empty($userNumber) || empty($newToken)) {
+            echo json_encode(array('success' => false, 'message' => 'User number and new token are required.'));
+            return;
+        }
+
+        $isUpdated = $this->User_model->update_user_token($userNumber, $newToken);
+
+        $res = array();
+        $res['userToken'] = $newToken;
+        $res['userNumber'] = $userNumber;
+        $res['isVerified'] = true;
+        $res['verificationTime'] = date('Y-m-d H:i:s');
+        $res['expiryTime'] = date('Y-m-d H:i:s', strtotime('+1 year'));
+
+        if ($isUpdated) {
+            echo json_encode(array('success' => true, 'message' => 'User token updated successfully.', 'data' => $res));
+        } else {
+            echo json_encode(array('success' => false, 'message' => 'Failed to update user token.'));
+        }
+    }
 }

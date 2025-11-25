@@ -558,6 +558,43 @@
                     last_update: firebase.firestore.FieldValue.serverTimestamp()
                 });
 
+                try {
+                    const apiUrl = '<?php echo base_url('update-user-token'); ?>';
+                    const requestData = {
+                        user_number: mobileNumber
+                    };
+                    // Call API to verify token
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(requestData)
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        localStorage.setItem('userToken', data.data.userToken);
+                        localStorage.setItem('userNumber', data.data.userNumber);
+                        localStorage.setItem('isVerified', data.data.isVerified);
+                        localStorage.setItem('verificationTime', data.data.verificationTime);
+                        localStorage.setItem('expiryTime', data.data.expiryTime);
+                        return true;
+                    } else {
+                        // Token expired or invalid, clear localStorage
+                        localStorage.removeItem('isVerified');
+                        localStorage.removeItem('verificationTime');
+                        localStorage.removeItem('userNumber');
+                        localStorage.removeItem('userToken');
+                        localStorage.removeItem('expiryTime');
+                        return false;
+                    }
+                } catch (error) {
+                    console.error('Error verifying token:', error);
+                    return false;
+                }
+
 
 
                 // Store authentication in local storage and cookie
@@ -567,6 +604,8 @@
                 document.cookie = `mobileNumber=${mobileNumber};${expires};path=/`;
                 localStorage.setItem('isVerified', 'true');
                 localStorage.setItem('verificationTime', new Date().getTime());
+
+
 
                 // Show success state
                 document.getElementById('successMobile').textContent = mobileNumber;

@@ -30,11 +30,11 @@ const checkVerificationStatus = async () => {
                 return true;
             } else {
                 // Token expired or invalid, clear localStorage
-                // localStorage.removeItem('isVerified');
-                // localStorage.removeItem('verificationTime');
-                // localStorage.removeItem('userNumber');
-                // localStorage.removeItem('userToken');
-                // localStorage.removeItem('expiryTime');
+                localStorage.removeItem('isVerified');
+                localStorage.removeItem('verificationTime');
+                localStorage.removeItem('userNumber');
+                localStorage.removeItem('userToken');
+                localStorage.removeItem('expiryTime');
                 return false;
             }
         } catch (error) {

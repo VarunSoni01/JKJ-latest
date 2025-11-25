@@ -72,3 +72,4 @@ $route['plans'] = 'User/showPlans';
 
 
 $route['validate-user'] = 'User/validateUserToken';
+$route['update-user-token'] = 'User/updateUserToken';

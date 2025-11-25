@@ -663,10 +663,12 @@
 </script>
 <script src="<?php echo base_url('assets/js/common-js.js'); ?>"></script>
 <script>
-    const checkData = checkVerificationStatus();
-    if (checkData) {
-        window.location.href = '<?php echo site_url('campaigns'); ?>';
-    }
+    (async function() {
+        const checkData = await checkVerificationStatus();
+        if (checkData) {
+            window.location.href = '<?php echo site_url('campaigns'); ?>';
+        }
+    })();
 </script>
 
 </html>
