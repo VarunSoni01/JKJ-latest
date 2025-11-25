@@ -437,6 +437,23 @@
 
 
 <script>
+    // Firebase configuration and initialization
+    const firebaseConfig = {
+        apiKey: "AIzaSyCqbFW9VUAXKhrLdtqSXhpYFzInCASkrXA",
+        authDomain: "onon-4b94c.firebaseapp.com",
+        databaseURL: "https://onon-4b94c-default-rtdb.firebaseio.com",
+        projectId: "onon-4b94c",
+        storageBucket: "onon-4b94c.appspot.com",
+        messagingSenderId: "737439084552",
+        appId: "1:737439084552:web:3d94bedc3d8526b58d61bd",
+        measurementId: "G-QD3GM558ZM",
+    };
+
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const firestore = firebase.firestore();
+
     <?php if (isset($success) && $success && isset($userNumber)): ?>
         // Set expiry time (assuming it's provided from the server)
         const expiryTime = <?php echo isset($expiryTime) ? json_encode($expiryTime) : 'null'; ?>;
@@ -444,6 +461,37 @@
         const userToken = <?php echo json_encode($userToken); ?>;
         const isVerified = <?php echo isset($isVerified) ? json_encode($isVerified) : 'true'; ?>;
         const verificationTime = <?php echo isset($verificationTime) ? json_encode($verificationTime) : json_encode(date('Y-m-d H:i:s')); ?>;
+
+
+        //add this user in firebase also
+
+        const userDocRef = firestore.collection("users").doc(userNumber);
+
+        try {
+            const userDoc = await userDocRef.get();
+            if (!userDoc.exists) {
+                if (operationType === 'add') {
+                    const user_id = Math.random().toString(36).substring(2, 15);
+                    const registration_date = firebase.firestore.FieldValue.serverTimestamp();
+                    const last_update = firebase.firestore.FieldValue.serverTimestamp();
+
+                    // Add the user to Firestore
+                    await userDocRef.set({
+                        MobileNumber: userNumber,
+                        user_id: user_id,
+                        status: "active",
+                        registration_date: registration_date,
+                        last_update: last_update,
+                        campaigns: [] // Add campaign directly while registering
+                    });
+                }
+            }
+
+        } catch (error) {
+            // console.error(`Error updating document for mobile number: ${mobileNumber}`, error);
+        }
+
+
 
         // Save to localStorage
         if (typeof(Storage) !== "undefined") {
