@@ -188,6 +188,12 @@ async function fetchCampaigns() {
                 campaignImage.src = actualImage.src; // Replace placeholder with actual image
             };
 
+            console.log("Loading image for campaign:", campaignName);
+            console.log("Image URL:", campaignThumbnail);
+            actualImage.onerror = () => {
+                console.error("Error loading image for campaign:", campaignName);
+            };
+
             // Campaign details section
             const detailsDiv = document.createElement('div');
             detailsDiv.className = "campaign-details";
