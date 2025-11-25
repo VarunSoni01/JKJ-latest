@@ -2,29 +2,28 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Jeevan Ka Jal - Welcome</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard - Jeevan Ka Jal</title>
     <link rel="icon" type="image/png" href="assets/images/jkj-logo.png" />
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.8.1/font/bootstrap-icons.min.css" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --bg-1: #fffaf5;
+            --bg-2: #fff8ee;
+            --card: #ffffff;
+            --text: #0b1420;
+            --muted: #6b7280;
+            --accent-gold: #ffbf3b;
+            --accent-orange: #ff8a00;
+            --accent-deep: #ff6a00;
+            --success: #10b981;
+            --radius: 12px;
+            --shadow: 0 12px 30px rgba(14, 18, 26, 0.08);
         }
 
+        html,
         body {
-            font-family: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: white;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            position: relative;
+            height: 100%;
         }
 
         body::before {
@@ -39,27 +38,141 @@
             background-position: center;
             background-repeat: no-repeat;
             opacity: 0.5;
-            z-index: 0;
+            z-index: -1;
             pointer-events: none;
         }
 
-        .container {
-            background: white;
-            position: relative;
-            z-index: 1;
-            border-radius: 20px;
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
-            max-width: 600px;
-            width: 100%;
-            padding: 0;
-            overflow: hidden;
-            animation: fadeInUp 0.6s ease-out;
+        body {
+            font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+            margin: 0;
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 100%);
         }
 
-        @keyframes fadeInUp {
+        /* Header */
+        .site-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 12px 20px;
+            margin: 18px auto 28px;
+            border-radius: 12px;
+            max-width: 1100px;
+            background: #fff;
+            box-shadow: 0 6px 18px rgba(18, 24, 32, 0.06);
+            border: 1px solid rgba(18, 24, 32, 0.04)
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        .brand-accent {
+            width: 72px;
+            height: 72px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 72px;
+            box-shadow: 0 8px 20px rgba(255, 160, 50, 0.06);
+            background: linear-gradient(180deg, var(--accent-gold), var(--accent-orange))
+        }
+
+        .logo-img {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            object-fit: contain
+        }
+
+        .brand-text {
+            line-height: 1
+        }
+
+        .brand-name {
+            font-weight: 800;
+            color: var(--text);
+            font-size: 18px
+        }
+
+        .brand-sub {
+            font-size: 12px;
+            color: var(--muted)
+        }
+
+        .site-nav {
+            display: flex;
+            gap: 12px
+        }
+
+        .nav-link {
+            color: var(--muted);
+            text-decoration: none;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: color .18s ease;
+            position: relative;
+            overflow: visible;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            left: 12px;
+            right: 12px;
+            bottom: 6px;
+            height: 3px;
+            background: transparent;
+            border-radius: 999px;
+            transform: scaleX(0);
+            transform-origin: left center;
+            transition: transform .18s ease, background .18s ease, opacity .18s;
+            opacity: 0;
+        }
+
+        .nav-active:hover {
+            color: #ffffff;
+            transform: none;
+        }
+
+        .nav-link:hover::after {
+            transform: scaleX(1);
+            background: linear-gradient(90deg, var(--accent-gold), var(--accent-orange));
+            opacity: 1;
+        }
+
+        .nav-active {
+            background: linear-gradient(90deg, rgba(255, 203, 80, 1), rgba(255, 138, 0, 0.95));
+            color: #2b1b00;
+            box-shadow: 0 6px 18px rgba(255, 160, 50, 0.08)
+        }
+
+        .wrap {
+            max-width: 1100px;
+            margin: 0 auto 48px;
+            padding: 28px
+        }
+
+        .container {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 40px;
+            border: 1px solid rgba(18, 24, 32, 0.04);
+            box-shadow: var(--shadow);
+            animation: slideUp 0.4s ease-out;
+        }
+
+        @keyframes slideUp {
             from {
                 opacity: 0;
-                transform: translateY(30px);
+                transform: translateY(20px);
             }
 
             to {
@@ -68,55 +181,21 @@
             }
         }
 
-        /* Header */
-        .header {
-            background: linear-gradient(135deg, #667eea 0%, #6675df 100%);
-            padding: 40px 30px;
-            text-align: center;
-            color: white;
-        }
-
-        .logo {
-            width: 90px;
-            height: 90px;
-            background: white;
-            border-radius: 50%;
-            padding: 10px;
-            margin: 0 auto 20px;
-            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
-        }
-
-        .header h1 {
-            font-size: 32px;
-            font-weight: 700;
-            margin-bottom: 8px;
-        }
-
-        .header p {
-            font-size: 16px;
-            opacity: 0.95;
-        }
-
-        /* Content */
-        .content {
-            padding: 40px 30px;
-        }
-
-        /* Call Support Box - MOST IMPORTANT */
+        /* Call Support Box */
         .call-box {
-            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            background: linear-gradient(90deg, var(--success), #20c997);
             padding: 35px 30px;
-            border-radius: 16px;
+            border-radius: var(--radius);
             text-align: center;
             margin-bottom: 30px;
-            box-shadow: 0 8px 25px rgba(40, 167, 69, 0.3);
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.2);
         }
 
         .call-box h2 {
             color: white;
             font-size: 24px;
             margin-bottom: 15px;
-            font-weight: 600;
+            font-weight: 700;
         }
 
         .call-box p {
@@ -128,29 +207,29 @@
 
         .phone-button {
             background: white;
-            color: #28a745;
-            padding: 18px 40px;
-            border-radius: 50px;
-            font-size: 22px;
-            font-weight: 700;
+            color: var(--success);
+            padding: 14px 32px;
+            border-radius: 10px;
+            font-size: 20px;
+            font-weight: 800;
             text-decoration: none;
             display: inline-block;
-            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
-            transition: transform 0.3s, box-shadow 0.3s;
-            letter-spacing: 1px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            transition: transform .18s ease, box-shadow .18s ease;
+            letter-spacing: 0.5px;
         }
 
         .phone-button:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
             text-decoration: none;
-            color: #28a745;
+            color: var(--success);
         }
 
         .phone-icon {
             display: inline-block;
             animation: ring 2s infinite;
-            margin-right: 10px;
+            margin-right: 8px;
         }
 
         @keyframes ring {
@@ -177,31 +256,64 @@
             margin-top: 20px;
         }
 
-        /* Simple Info Section */
+        /* Info Section */
         .info-section {
-            background: #f8f9fa;
-            padding: 25px;
-            border-radius: 12px;
+            background: linear-gradient(135deg, #fff9e6 0%, #ffe6cc 100%);
+            padding: 35px 30px;
+            border-radius: var(--radius);
             margin-bottom: 25px;
+            border: 2px solid var(--accent-gold);
+            box-shadow: 0 12px 40px rgba(255, 191, 59, 0.15);
         }
 
         .info-section h3 {
-            color: #333;
-            font-size: 20px;
-            margin-bottom: 15px;
+            color: var(--text);
+            font-size: 26px;
+            margin-bottom: 20px;
             text-align: center;
-            font-weight: 600;
+            font-weight: 800;
+            background: linear-gradient(90deg, var(--accent-gold), var(--accent-deep));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
         }
 
         .info-section p {
-            color: #666;
-            font-size: 15px;
-            line-height: 1.8;
+            color: var(--text);
+            font-size: 16px;
+            line-height: 1.9;
             text-align: center;
             margin: 0;
         }
 
-        /* Simple Steps */
+        .info-highlight {
+            background: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 4px solid var(--accent-gold);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .feature-item {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 600;
+            color: var(--text);
+            font-size: 14px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Steps */
         .steps {
             margin-top: 30px;
         }
@@ -210,21 +322,28 @@
             display: flex;
             align-items: flex-start;
             margin-bottom: 20px;
-            padding: 15px;
-            background: #f8f9fa;
-            border-radius: 12px;
+            padding: 20px;
+            background: #fbfaf7;
+            border-radius: var(--radius);
+            border: 1px solid rgba(18, 24, 32, 0.04);
+            transition: transform .18s ease, box-shadow .18s ease;
+        }
+
+        .step:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(18, 24, 32, 0.06);
         }
 
         .step-number {
-            background: linear-gradient(135deg, #667eea 0%, #6675df 100%);
-            color: white;
-            width: 35px;
-            height: 35px;
+            background: linear-gradient(90deg, var(--accent-gold), var(--accent-orange));
+            color: #291900;
+            width: 40px;
+            height: 40px;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: 700;
+            font-weight: 800;
             font-size: 18px;
             flex-shrink: 0;
             margin-right: 15px;
@@ -235,39 +354,163 @@
         }
 
         .step-text strong {
-            color: #333;
+            color: var(--text);
             font-size: 16px;
             display: block;
             margin-bottom: 5px;
+            font-weight: 700;
         }
 
         .step-text p {
-            color: #666;
+            color: var(--muted);
             font-size: 14px;
             margin: 0;
             line-height: 1.5;
         }
 
-        /* Footer */
-        .footer {
+        /* User Type Cards */
+        .user-type-section {
+            margin-bottom: 30px;
+        }
+
+        .user-type-section h2 {
+            color: var(--text);
+            font-size: 24px;
+            margin-bottom: 20px;
             text-align: center;
-            padding: 25px;
-            background: #f8f9fa;
-            color: #666;
-            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .user-type-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .user-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 30px;
+            border: 1px solid rgba(18, 24, 32, 0.04);
+            box-shadow: var(--shadow);
+            text-align: center;
+            transition: transform .18s ease, box-shadow .18s ease;
+        }
+
+        .user-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 50px rgba(18, 24, 32, 0.1);
+        }
+
+        .user-card-icon {
+            width: 70px;
+            height: 70px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+        }
+
+        .user-card-icon.existing {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .user-card-icon.new {
+            background: linear-gradient(90deg, var(--accent-gold), var(--accent-orange));
+        }
+
+        .user-card h3 {
+            color: var(--text);
+            font-size: 20px;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+
+        .user-card p {
+            color: var(--muted);
+            font-size: 16px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+
+        .user-card-btn {
+            background: linear-gradient(90deg, var(--accent-gold), var(--accent-deep));
+            color: #291900;
+            padding: 16px 32px;
+            border-radius: 10px;
+            border: 0;
+            cursor: pointer;
+            font-weight: 800;
+            text-decoration: none;
+            display: inline-block;
+            box-shadow: 0 8px 20px rgba(255, 150, 50, 0.08);
+            transition: transform .18s ease, box-shadow .18s ease;
+            font-size: 18px;
+        }
+
+        .user-card-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(255, 150, 50, 0.15);
+            text-decoration: none;
+            color: #291900;
+        }
+
+        .user-card-btn.secondary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .user-card-btn.secondary:hover {
+            color: white;
+        }
+
+        .divider {
+            text-align: center;
+            margin: 40px 0;
+            position: relative;
+        }
+
+        .divider::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            height: 1px;
+            background: rgba(18, 24, 32, 0.1);
+        }
+
+        .divider span {
+            background: var(--bg-1);
+            padding: 0 20px;
+            position: relative;
+            color: var(--muted);
+            font-weight: 600;
+            font-size: 14px;
         }
 
         /* Responsive */
+        @media (max-width: 768px) {
+            .site-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .site-nav {
+                width: 100%;
+                justify-content: flex-start;
+            }
+        }
+
         @media (max-width: 576px) {
-            .header {
-                padding: 30px 20px;
+            .wrap {
+                padding: 20px;
             }
 
-            .header h1 {
-                font-size: 26px;
-            }
-
-            .content {
+            .container {
                 padding: 30px 20px;
             }
 
@@ -277,110 +520,139 @@
 
             .phone-button {
                 font-size: 16px;
-                padding: 14px 25px;
-                letter-spacing: 0.5px;
-                white-space: nowrap;
-            }
-
-            .phone-icon {
-                margin-right: 6px;
+                padding: 12px 24px;
             }
         }
     </style>
 </head>
 
 <body>
-    <div class="container">
-        <!-- Header -->
-        <div class="header">
-            <img src="assets/images/jkj-logo.png" alt="Logo" class="logo" />
-            <h1>Jeevan Ka Jal</h1>
-            <p>Welcome to our platform</p>
+    <!-- Site header / branding -->
+    <header class="site-header">
+        <div class="brand">
+            <div class="brand-accent">
+                <img src="assets/images/jkj-logo.png" alt="Jeevan Ka Jal" class="logo-img" />
+            </div>
+            <div class="brand-text">
+                <div class="brand-name">Jeevan Ka Jal</div>
+                <div class="brand-sub">Water for life — donations &amp; plans</div>
+            </div>
         </div>
+        <nav class="site-nav">
+            <a href="<?php echo site_url(); ?>" class="nav-link nav-active">Home</a>
+            <a href="<?php echo site_url('plans'); ?>" class="nav-link">Plans</a>
+            <a href="#" class="nav-link">About</a>
+        </nav>
+    </header>
 
-        <!-- Content -->
-        <div class="content">
+    <div class="wrap">
+        <div class="container">
 
-            <!-- MAIN ACTION - Call Support Box -->
+            <!-- User Type Selection -->
+            <div class="user-type-section">
+                <h2>🙏 स्वागत है | Welcome</h2>
+                <p style="text-align: center; color: var(--muted); margin-bottom: 30px; font-size: 17px;">कृपया अपनी स्थिति चुनें | Please choose your option</p>
+
+                <div class="user-type-grid">
+
+
+                    <!-- New User Card -->
+                    <div class="user-card">
+                        <div class="user-card-icon new">
+                            ⭐
+                        </div>
+                        <h3>नए ग्राहक<br><small style="font-size: 16px; font-weight: 500;">New User</small></h3>
+                        <p style="font-size: 17px;">पहली बार उपयोग कर रहे हैं?<br>प्लान देखें और खरीदें</p>
+                        <p style="font-size: 15px; color: var(--muted); margin-top: -10px;">First time? View & buy plans</p>
+                        <a href="<?php echo site_url('plans'); ?>" class="user-card-btn" style="font-size: 20px; padding: 18px 36px;">
+                            📋 प्लान देखें
+                        </a>
+                    </div>
+
+                    <!-- Existing Subscriber Card -->
+                    <div class="user-card">
+                        <div class="user-card-icon existing">
+                            📱
+                        </div>
+                        <h3>पुराने ग्राहक<br><small style="font-size: 16px; font-weight: 500;">Old Subscriber</small></h3>
+                        <p style="font-size: 17px;">मोबाइल बदल गया है?<br>नया मोबाइल पर चालू करने के लिए कॉल करें</p>
+                        <p style="font-size: 15px; color: var(--muted); margin-top: -10px;">Changed phone? Call to activate</p>
+                        <a href="tel:+919179185316" class="user-card-btn secondary" style="font-size: 20px; padding: 18px 36px;">
+                            📞 कॉल करें
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="divider">
+                <span>या | OR</span>
+            </div>
+
+            <!-- Support Section -->
             <div class="call-box">
-                <h2>📞 Need Access?</h2>
-                <p>Call us to get your access link</p>
-                <a href="tel:+919179185316" class="phone-button">
+                <h2>📞 मदद चाहिए? Need Help?</h2>
+                <p style="font-size: 17px;">किसी भी सहायता के लिए कॉल करें<br>Call for any assistance</p>
+                <a href="tel:+919179185316" class="phone-button" style="font-size: 24px; padding: 18px 40px;">
                     <span class="phone-icon">📱</span>
-                    +919179 185316
+                    +91 91791 85316
                 </a>
-                <div class="support-hours">
-                    ⏰ Mon - Sat, 9:00 AM - 6:00 PM
+                <div class="support-hours" style="font-size: 16px;">
+                    ⏰ सोमवार - शनिवार | Mon - Sat<br>सुबह 9 बजे से शाम 6 बजे तक | 9 AM - 6 PM
                 </div>
             </div>
 
             <!-- About Jeevan Ka Jal -->
             <div class="info-section">
-                <h3>About Jeevan Ka Jal</h3>
-                <p>
-                    <strong>Family focused motivational media</strong>
+                <h3>📰 जीवन का जल | Jeevan Ka Jal</h3>
+
+                <div class="info-highlight">
+                    <p style="font-size: 18px; font-weight: 700; color: var(--accent-deep); margin-bottom: 5px;">
+                        परिवार केंद्रित प्रेरक मीडिया
+                    </p>
+                    <p style="font-size: 16px; font-weight: 600;">
+                        Family Focused Motivational Media
+                    </p>
+                </div>
+
+                <p style="font-size: 17px; font-weight: 700; margin: 25px 0 15px; color: var(--text);">
+                    🌟 हमारे विषय | Our Topics:
                 </p>
-                <p style="margin-top: 15px; line-height: 1.8;">
-                    <strong>Featuring:</strong><br>
-                    Wellness, Education, Health, Employability, Personality Development,
-                    Income Generation, Communication and more.
-                </p>
-                <p style="margin-top: 15px;">
-                    <strong>Print and ePaper</strong>
-                </p>
-                <p style="margin-top: 10px;">
-                    <strong>Nayara</strong> - Social initiatives
-                </p>
-                <p style="margin-top: 10px; font-size: 13px; color: #666;">
+
+                <div class="feature-grid">
+                    <div class="feature-item">💪 स्वास्थ्य<br><small>Health</small></div>
+                    <div class="feature-item">📚 शिक्षा<br><small>Education</small></div>
+                    <div class="feature-item">💼 रोजगार<br><small>Employment</small></div>
+                    <div class="feature-item">✨ व्यक्तित्व<br><small>Personality</small></div>
+                    <div class="feature-item">💰 आय वृद्धि<br><small>Income</small></div>
+                    <div class="feature-item">🗣️ संवाद<br><small>Communication</small></div>
+                </div>
+
+                <div class="info-highlight" style="margin-top: 25px;">
+                    <p style="font-size: 17px; font-weight: 700; color: var(--text);">
+                        📱 Print and ePaper
+                    </p>
+                </div>
+
+                <div class="info-highlight">
+                    <p style="font-size: 17px; font-weight: 700; color: var(--text);">
+                        🤝 Nayara - सामाजिक पहल | Social Initiatives
+                    </p>
+                </div>
+
+                <p style="margin-top: 20px; font-size: 14px; color: var(--muted); font-weight: 600;">
                     RNI NO: MPBIL-2009-30100
                 </p>
-                <p style="margin-top: 10px; color: #28a745; font-weight: 600;">
-                    ✓ No negative News
-                </p>
-            </div>
 
-            <!-- How to Access -->
-            <div class="info-section" style="margin-top: 30px;">
-                <h3>How to Access?</h3>
-                <p>
-                    This is a secure platform where you can view our campaigns.
-                    To access, you need a special link from our team.
-                </p>
-            </div>
-
-            <!-- Simple 3 Steps -->
-            <div class="steps">
-                <div class="step">
-                    <div class="step-number">1</div>
-                    <div class="step-text">
-                        <strong>Call Us</strong>
-                        <p>Contact our support number</p>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">2</div>
-                    <div class="step-text">
-                        <strong>Get Your Link</strong>
-                        <p>We'll send you a secure access link</p>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">3</div>
-                    <div class="step-text">
-                        <strong>Click & Access</strong>
-                        <p>Open the link to view campaigns</p>
-                    </div>
+                <div style="background: linear-gradient(90deg, var(--success), #20c997); color: white; padding: 15px 20px; border-radius: 10px; margin-top: 20px; box-shadow: 0 6px 20px rgba(16, 185, 129, 0.2);">
+                    <p style="font-size: 20px; font-weight: 800; margin: 0; color: white;">
+                        ✓ कोई नकारात्मक खबर नहीं
+                    </p>
+                    <p style="font-size: 16px; font-weight: 600; margin: 5px 0 0; color: rgba(255, 255, 255, 0.95);">
+                        No Negative News
+                    </p>
                 </div>
             </div>
 
-        </div>
-
-        <!-- Footer -->
-        <div class="footer">
-            <p><strong>© 2025 Jeevan Ka Jal</strong></p>
-            <p>Family-focused motivational media</p>
         </div>
     </div>
 </body>
@@ -395,7 +667,7 @@
 
         if (isVerified && verificationTime && (currentTime - verificationTime < sevenDays)) {
             // Redirect to image-content.html if verified within the last 2 hours
-            window.location.href = '<?php echo base_url("/campaigns"); ?>';
+            //window.location.href = '<?php echo base_url("/campaigns"); ?>';
             // console.log("Updated");
         } else {
             // console.log("Not Updated");

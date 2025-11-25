@@ -142,7 +142,7 @@
             opacity: 0;
         }
 
-        .nav-link:hover {
+        .nav-active:hover {
             color: #ffffff;
             transform: none;
         }
