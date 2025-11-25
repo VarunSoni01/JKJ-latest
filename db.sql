@@ -33,3 +33,14 @@ user => CREATE TABLE `user` (
  UNIQUE KEY `user_uid_unique` (`user_uid`),
  UNIQUE KEY `user_number_unique` (`user_number`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+
+
+usertoken =>	CREATE TABLE `usertoken` (
+ `idusertoken` int(11) NOT NULL AUTO_INCREMENT,
+ `usertoken_uid` varchar(100) DEFAULT NULL,
+ `usertoken_mobilenumber` varchar(10) DEFAULT NULL,
+ `usertoken_used` enum('TRUE','FALSE') NOT NULL DEFAULT 'FALSE',
+ `usertoken_addedon` timestamp NOT NULL DEFAULT current_timestamp(),
+ `usertoken_expirytime` timestamp NULL DEFAULT NULL,
+ PRIMARY KEY (`idusertoken`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci

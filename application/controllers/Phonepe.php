@@ -32,7 +32,7 @@ class Phonepe extends CI_Controller
             $merchantOrderId = !empty($input['merchantOrderId']) ? $input['merchantOrderId'] : 'ORDER_' . time();
             $customer = isset($input['customer']) ? $input['customer'] : array();
             $message = isset($input['message']) ? $input['message'] : 'Payment for order ' . $merchantOrderId;
-            $userNumber = isset($customer['phone']) ? $customer['phone'] : '';
+            $userNumber = isset($customer['mobile']) ? $customer['mobile'] : '';
 
             if (empty($userNumber)) {
                 http_response_code(400);
@@ -175,6 +175,13 @@ class Phonepe extends CI_Controller
                             // New user - create with 1 year plan
                             $plan_expiry = date('Y-m-d H:i:s', strtotime('+1 year'));
                             $this->User_model->create_user_with_plan($userNumber, $plan_expiry);
+                        }
+
+                        // Generate and update unique token for user
+                        $token = $this->User_model->generate_user_token();
+                        $userToken = $this->User_model->insert_usertoken_entry($token, $userNumber);
+                        if ($token) {
+                            $viewData['userToken'] = $token;
                         }
                     }
 

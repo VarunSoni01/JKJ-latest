@@ -91,4 +91,58 @@ class User_model extends CI_Model
 
         return $uid;
     }
+
+    /**
+     * Generate unique user token
+     */
+    private function generate_user_token()
+    {
+        do {
+            $token = bin2hex(random_bytes(32)); // 64 character token
+            $query = $this->db->get_where('user', array('user_token' => $token));
+        } while ($query->num_rows() > 0);
+
+        return $token;
+    }
+
+    /**
+     * Create and update user token
+     */
+    public function create_user_token($user_number)
+    {
+        $token = $this->generate_user_token();
+
+        $data = array(
+            'user_token' => $token,
+            'user_modifiedby' => 'SELF'
+        );
+
+        $this->db->where('user_number', $user_number);
+        $result = $this->db->update('user', $data);
+
+        if ($result) {
+            // Also insert entry in usertoken table
+            $this->insert_usertoken_entry($token, $user_number);
+            return $token;
+        }
+
+        return false;
+    }
+
+    /**
+     * Insert entry in usertoken table
+     */
+    private function insert_usertoken_entry($token, $user_number)
+    {
+        $expiry_time = date('Y-m-d H:i:s', strtotime('+1 day'));
+
+        $data = array(
+            'usertoken_uid' => $token,
+            'usertoken_mobilenumber' => $user_number,
+            'usertoken_used' => 'FALSE',
+            'usertoken_expirytime' => $expiry_time
+        );
+
+        return $this->db->insert('usertoken', $data);
+    }
 }

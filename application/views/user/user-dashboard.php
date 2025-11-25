@@ -619,6 +619,7 @@
                 </p>
 
                 <div class="feature-grid">
+                    <div class="feature-item">👨‍👩‍👧‍👦 पारिवारिक स्वास्थ्य<br><small>Family Wellness</small></div>
                     <div class="feature-item">💪 स्वास्थ्य<br><small>Health</small></div>
                     <div class="feature-item">📚 शिक्षा<br><small>Education</small></div>
                     <div class="feature-item">💼 रोजगार<br><small>Employment</small></div>

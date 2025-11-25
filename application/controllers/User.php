@@ -42,28 +42,58 @@ class User extends CI_Controller
     public function showPlans()
     {
         $plans = array(
-            // Basic: digital paper + support
+            // Rural Women Plan
             array(
-                'id' => 'plan_basic',
-                'name' => 'Basic',
+                'id' => 'plan_rural_women',
+                'name' => 'Rural Women',
                 'price' => 20,
                 'currency' => 'INR',
                 'features' => array(
-                    'Digital copy (PDF) available',
+                    'Complete digital ePaper access',
+                    'All content included',
+                    '1 year subscription',
                     'Email support'
                 )
             ),
-            // Pro: includes hard copy
+            // Students Plan
             array(
-                'id' => 'plan_pro',
-                'name' => 'Pro',
+                'id' => 'plan_students',
+                'name' => 'Students',
+                'price' => 65,
+                'currency' => 'INR',
+                'features' => array(
+                    'Complete digital ePaper access',
+                    'All content included',
+                    '1 year subscription',
+                    'Email support'
+                )
+            ),
+            // Family Plan
+            array(
+                'id' => 'plan_family',
+                'name' => 'Family',
+                'price' => 110,
+                'currency' => 'INR',
+                'features' => array(
+                    'Complete digital ePaper access',
+                    'All content included',
+                    '1 year subscription',
+                    'Priority support'
+                )
+            ),
+            // Print Papers Plan
+            array(
+                'id' => 'plan_print',
+                'name' => 'Print Papers',
                 'price' => 250,
                 'currency' => 'INR',
                 'features' => array(
-                    'Everything in Basic',
+                    'Physical hard copy delivered',
+                    'Complete digital ePaper access',
+                    'All content included',
+                    '1 year subscription',
                     'Priority support',
-                    'Physical hard copy available (shipping may apply)',
-                    'Advanced analytics'
+                    'Shipping included'
                 )
             ),
         );
