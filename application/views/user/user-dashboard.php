@@ -663,15 +663,43 @@
     const checkVerificationStatus = () => {
         const isVerified = localStorage.getItem('isVerified');
         const verificationTime = localStorage.getItem('verificationTime');
-        const currentTime = new Date().getTime();
-        const sevenDays = 28 * 24 * 60 * 60 * 1000; // 28 days in milliseconds
+        const userNumber = localStorage.getItem('userNumber');
+        const userToken = localStorage.getItem('userToken');
+        const expiryTime = localStorage.getItem('expiryTime');
 
-        if (isVerified && verificationTime && (currentTime - verificationTime < sevenDays)) {
-            // Redirect to image-content.html if verified within the last 2 hours
-            //window.location.href = '<?php echo base_url("/campaigns"); ?>';
-            // console.log("Updated");
-        } else {
-            // console.log("Not Updated");
+        if (isVerified === 'true' && userNumber) {
+            // Prepare API request
+            const apiUrl = '<?php echo base_url('validate-user'); ?>';
+            const requestData = {
+                user_number: userNumber,
+                user_token: userToken
+            };
+
+            // Call API to verify token
+            fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        window.location.href = '<?php echo site_url('campaigns'); ?>';
+                    } else {
+                        // Token expired or invalid, clear localStorage
+                        localStorage.removeItem('isVerified');
+                        localStorage.removeItem('verificationTime');
+                        localStorage.removeItem('userNumber');
+                        localStorage.removeItem('userToken');
+                        localStorage.removeItem('expiryTime');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error verifying token:', error);
+                });
+
         }
     };
 

@@ -101,4 +101,29 @@ class User extends CI_Controller
         $data = array('plans' => $plans);
         $this->load->view('user/user-plans', $data);
     }
+
+    public function validateUserToken()
+    {
+        // Set JSON response header
+        header('Content-Type: application/json');
+
+        // Read JSON input
+        $input = json_decode(file_get_contents('php://input'), true);
+
+        $userNumber = isset($input['user_number']) ? $input['user_number'] : null;
+        $userToken = isset($input['user_token']) ? $input['user_token'] : null;
+
+        if (empty($userNumber) || empty($userToken)) {
+            echo json_encode(array('success' => false, 'message' => 'User number and token are required.'));
+            return;
+        }
+
+        $isValid = $this->User_model->check_valid_user($userNumber, $userToken);
+
+        if ($isValid) {
+            echo json_encode(array('success' => true, 'message' => 'Valid user token.'));
+        } else {
+            echo json_encode(array('success' => false, 'message' => 'Invalid user token.'));
+        }
+    }
 }

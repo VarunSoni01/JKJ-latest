@@ -95,7 +95,7 @@ class User_model extends CI_Model
     /**
      * Generate unique user token
      */
-    private function generate_user_token()
+    public function generate_user_token()
     {
         do {
             $token = bin2hex(random_bytes(32)); // 64 character token
@@ -129,5 +129,17 @@ class User_model extends CI_Model
         );
 
         return $this->db->insert('usertoken', $data);
+    }
+
+    public function check_valid_user($user_number, $user_token)
+    {
+        $this->db->where('user_token', $user_token);
+        $this->db->where('user_number', $user_number);
+        $this->db->where('user_status', 'ACTIVE');
+        $this->db->where('user_planexpiry >=', date('Y-m-d H:i:s'));
+
+        $query = $this->db->get('user');
+
+        return $query->num_rows() > 0;
     }
 }

@@ -112,7 +112,7 @@ class Phonepe_lib
         // Extract customer details
         $userId = isset($customer['userId']) ? $customer['userId'] : 'USER' . time();
         $username = isset($customer['name']) ? $customer['name'] : 'Guest';
-        $phone = isset($customer['phone']) ? $customer['phone'] : '9999999999';
+        $phone = isset($customer['mobile']) ? $customer['mobile'] : '9999999999';
         $accountType = isset($customer['accountType']) ? $customer['accountType'] : 'basic';
 
         // Build payment payload

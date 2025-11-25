@@ -447,6 +447,7 @@
 
         // Save to localStorage
         if (typeof(Storage) !== "undefined") {
+            localStorage.setItem('userToken', userToken);
             localStorage.setItem('userNumber', userNumber);
             localStorage.setItem('isVerified', isVerified);
             localStorage.setItem('verificationTime', verificationTime);
