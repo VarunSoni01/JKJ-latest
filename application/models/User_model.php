@@ -136,7 +136,12 @@ class User_model extends CI_Model
         $this->db->where('user_token', $user_token);
         $this->db->where('user_number', $user_number);
         $this->db->where('user_status', 'ACTIVE');
-        $this->db->where('user_planexpiry >=', date('Y-m-d H:i:s'));
+        $this->db->group_start();
+        $this->db->where('user_planexpiry IS NULL', null, false);
+        $this->db->or_where('user_planexpiry >=', date('Y-m-d H:i:s'));
+        $this->db->or_where('user_planexpiry', '0000-00-00 00:00:00');
+        $this->db->group_end();
+
 
         $query = $this->db->get('user');
 

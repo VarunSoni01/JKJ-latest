@@ -665,6 +665,7 @@
 <script>
     (async function() {
         const checkData = await checkVerificationStatus();
+        console.log()
         if (checkData) {
             window.location.href = '<?php echo site_url('campaigns'); ?>';
         }

@@ -88,6 +88,7 @@ function setCookie(name, value, days) {
 }
 
 async function fetchCampaigns() {
+    console.log("Fetching campaigns...");
     try {
         // Retrieve the mobile number from the cookie
         const mobileNumber = getCookie('mobileNumber');
@@ -226,7 +227,7 @@ const checkVerificationStatus = () => {
         return true;
     } else {
         console.log("User not verified or verification expired.");
-        // window.location = baseUrl; // Redirect to home/login page;
+        window.location = baseUrl; // Redirect to home/login page;
         return false;
     }
 };
@@ -244,6 +245,7 @@ async function initializePage() {
     // Otherwise check existing session
     if (checkVerificationStatus()) {
         // Call the function to fetch and display campaigns
+        console.log(localStorage.getItem('userNumber'));
         fetchCampaigns();
     }
 }

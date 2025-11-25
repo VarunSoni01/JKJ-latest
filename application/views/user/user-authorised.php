@@ -464,7 +464,7 @@
     </div>
 
     <script>
-        const baseUrl = <?php echo base_url(); ?>;
+        const baseUrl = '<?php echo base_url(); ?>';
     </script>
 
     <script>
@@ -573,37 +573,35 @@
                     });
 
                     const data = await response.json();
-
+                    console.log('Token verification response:', data);
                     if (data.success) {
+                        console.log('Token is valid. Storing user data in localStorage.');
                         localStorage.setItem('userToken', data.data.userToken);
                         localStorage.setItem('userNumber', data.data.userNumber);
                         localStorage.setItem('isVerified', data.data.isVerified);
                         localStorage.setItem('verificationTime', data.data.verificationTime);
                         localStorage.setItem('expiryTime', data.data.expiryTime);
-                        return true;
                     } else {
+                        console.log('Token is invalid or expired. Clearing localStorage.');
                         // Token expired or invalid, clear localStorage
                         localStorage.removeItem('isVerified');
                         localStorage.removeItem('verificationTime');
                         localStorage.removeItem('userNumber');
                         localStorage.removeItem('userToken');
                         localStorage.removeItem('expiryTime');
-                        return false;
                     }
                 } catch (error) {
                     console.error('Error verifying token:', error);
-                    return false;
                 }
 
 
-
-                // Store authentication in local storage and cookie
-                const date = new Date();
-                date.setTime(date.getTime() + (28 * 24 * 60 * 60 * 1000)); // 28 day in milliseconds
-                const expires = "expires=" + date.toUTCString();
-                document.cookie = `mobileNumber=${mobileNumber};${expires};path=/`;
-                localStorage.setItem('isVerified', 'true');
-                localStorage.setItem('verificationTime', new Date().getTime());
+                // // Store authentication in local storage and cookie
+                // const date = new Date();
+                // date.setTime(date.getTime() + (28 * 24 * 60 * 60 * 1000)); // 28 day in milliseconds
+                // const expires = "expires=" + date.toUTCString();
+                // document.cookie = `mobileNumber=${mobileNumber};${expires};path=/`;
+                // localStorage.setItem('isVerified', 'true');
+                // localStorage.setItem('verificationTime', new Date().getTime());
 
 
 

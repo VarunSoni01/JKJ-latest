@@ -172,8 +172,8 @@
     //     }
     // };
 
-    function checkLogin() {
-        const verificationStatus = checkVerificationStatus();
+    async function checkLogin() {
+        const verificationStatus = await checkVerificationStatus();
         if (!verificationStatus) {
             window.location.href = '<?php echo base_url(); ?>';
         }

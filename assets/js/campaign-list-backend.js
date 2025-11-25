@@ -259,14 +259,23 @@ async function initializePage() {
     // }
 
     // Otherwise check existing session
-    const verificationStatus = checkVerificationStatus();
-    // console.log("Verification Status:", verificationStatus);
-    if (checkVerificationStatus()) {
-        console.log("User verified, loading campaigns...");
-        // Call the function to fetch and display campaigns
-        fetchCampaigns();
-    } else {
-        // window.location = baseUrl; // Redirect to home/login page;
+    try {
+        const verificationStatus = await checkVerificationStatus();
+        console.log("Verification Status (type):", typeof verificationStatus);
+        console.log("Verification Status (value):", verificationStatus);
+        console.log("Verification Status (strict check):", verificationStatus === true);
+
+        if (verificationStatus === true) {
+            console.log("User verified, loading campaigns...");
+            console.log("User Number:", localStorage.getItem('userNumber'));
+            // Call the function to fetch and display campaigns
+            fetchCampaigns();
+        } else {
+            console.log("User not verified, verification returned:", verificationStatus);
+            window.location = baseUrl; // Redirect to home/login page;
+        }
+    } catch (error) {
+        console.error("Error in initializePage:", error);
     }
 }
 

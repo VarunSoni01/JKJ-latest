@@ -5,9 +5,13 @@ const checkVerificationStatus = async () => {
     const userToken = localStorage.getItem('userToken');
     const expiryTime = localStorage.getItem('expiryTime');
 
+    console.log(isVerified, verificationTime, userNumber, userToken, expiryTime);
+
+
+
     if (isVerified === 'true' && userNumber && userToken) {
         // Prepare API request
-        const apiUrl = baseUrl + 'validate-user';
+        const apiUrl = baseUrl + 'update-user-token';
         const requestData = {
             user_number: userNumber,
             user_token: userToken
