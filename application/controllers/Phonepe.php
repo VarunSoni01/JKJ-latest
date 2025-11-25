@@ -179,10 +179,15 @@ class Phonepe extends CI_Controller
 
                         // Generate and update unique token for user
                         $token = $this->User_model->generate_user_token();
-                        $userToken = $this->User_model->insert_usertoken_entry($token, $userNumber);
+                        $updateUserToken = $this->User_model->update_user_token($userNumber, $token);
+                        $userTokenTable = $this->User_model->insert_usertoken_entry($token, $userNumber);
                         if ($token) {
                             $viewData['userToken'] = $token;
                         }
+                        $viewData['userNumber'] = $userNumber;
+                        $viewData['isVerified'] = true;
+                        $viewData['verificationTime'] = date('Y-m-d H:i:s');
+                        $viewData['expiryTime'] = date('Y-m-d H:i:s', strtotime('+1 year'));
                     }
 
                     $this->load->view('user/payment-result', $viewData);

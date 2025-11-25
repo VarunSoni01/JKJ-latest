@@ -435,4 +435,26 @@
     </div>
 </body>
 
+
+<script>
+    <?php if (isset($success) && $success && isset($userNumber)): ?>
+        // Set expiry time (assuming it's provided from the server)
+        const expiryTime = <?php echo isset($expiryTime) ? json_encode($expiryTime) : 'null'; ?>;
+        const userNumber = <?php echo json_encode($userNumber); ?>;
+        const userToken = <?php echo json_encode($userToken); ?>;
+        const isVerified = <?php echo isset($isVerified) ? json_encode($isVerified) : 'true'; ?>;
+        const verificationTime = <?php echo isset($verificationTime) ? json_encode($verificationTime) : json_encode(date('Y-m-d H:i:s')); ?>;
+
+        // Save to localStorage
+        if (typeof(Storage) !== "undefined") {
+            localStorage.setItem('userNumber', userNumber);
+            localStorage.setItem('isVerified', isVerified);
+            localStorage.setItem('verificationTime', verificationTime);
+            localStorage.setItem('expiryTime', expiryTime);
+        }
+
+
+    <?php endif; ?>
+</script>
+
 </html>
