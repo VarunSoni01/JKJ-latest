@@ -147,4 +147,33 @@ class User_model extends CI_Model
 
         return $query->num_rows() > 0;
     }
+
+    /**
+     * Get all campaigns
+     * Returns: campaign_uid, campaign_name, campaign_thumbnail
+     */
+    public function get_all_campaigns()
+    {
+        $this->db->select('campaign_uid, campaign_name, campaign_thumbnail');
+        $this->db->order_by('campaign_addedon', 'DESC');
+        $query = $this->db->get('campaign');
+        return $query->result_array();
+    }
+
+    /**
+     * Get all images for a specific campaign
+     * Returns: campaign_image_uid, campaign_image_url, campaign_image_position
+     * @param string $campaign_uid - The unique identifier of the campaign
+     */
+    public function get_campaign_images($campaign_uid)
+    {
+        $this->db->select('ci.campaign_image_uid, ci.campaign_image_url, ci.campaign_image_position');
+        $this->db->from('campaign_image ci');
+        $this->db->join('campaign c', 'c.idcampaign = ci.campaign_idcampaign');
+        $this->db->where('c.campaign_uid', $campaign_uid);
+        $this->db->where('ci.campaign_image_status', 'ACTIVE');
+        $this->db->order_by('ci.campaign_image_position', 'ASC');
+        $query = $this->db->get();
+        return $query->result_array();
+    }
 }

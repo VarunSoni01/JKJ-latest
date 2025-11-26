@@ -158,4 +158,30 @@ class User extends CI_Controller
             echo json_encode(array('success' => false, 'message' => 'Failed to update user token.'));
         }
     }
+
+    public function fetchCampaigns()
+    {
+        // Set JSON response header
+        header('Content-Type: application/json');
+
+        // Simulated campaign data
+        $campaigns = $this->User_model->get_all_campaigns();
+
+        echo json_encode(array('success' => true, 'campaigns' => $campaigns));
+    }
+
+    public function getCampaignDetails($campaignId)
+    {
+        // Set JSON response header
+        header('Content-Type: application/json');
+
+        // Simulated campaign detail data
+        $campaignDetails = $this->User_model->get_campaign_details($campaignId);
+
+        if ($campaignDetails) {
+            echo json_encode(array('success' => true, 'campaign' => $campaignDetails));
+        } else {
+            echo json_encode(array('success' => false, 'message' => 'Campaign not found.'));
+        }
+    }
 }

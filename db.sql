@@ -44,3 +44,29 @@ usertoken =>	CREATE TABLE `usertoken` (
  `usertoken_expirytime` timestamp NULL DEFAULT NULL,
  PRIMARY KEY (`idusertoken`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+
+
+
+campaign => CREATE TABLE `campaign` (
+ `idcampaign` int(11) NOT NULL AUTO_INCREMENT,
+ `campaign_uid` varchar(56) NOT NULL,
+ `campaign_name` varchar(255) NOT NULL,
+ `campaign_thumbnail` varchar(512) DEFAULT NULL,
+ `campaign_description` text,
+ `campaign_addedon` timestamp NOT NULL DEFAULT current_timestamp(),
+ `campaign_addedby` enum('ADMIN','SYSTEM') NOT NULL DEFAULT 'ADMIN',
+ `campaign_modifiedon` timestamp NULL DEFAULT NULL ON UPDATE current_timestamp(),
+ `campaign_modifiedby` enum('ADMIN','SYSTEM') DEFAULT NULL,
+ PRIMARY KEY (`idcampaign`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+
+campaign_image =>	CREATE TABLE `campaign_image` (
+ `idcampaign_image` int(11) NOT NULL AUTO_INCREMENT,
+ `campaign_image_uid` varchar(56) NOT NULL,
+ `campaign_idcampaign` int(11) NOT NULL,
+ `campaign_image_url` varchar(512) NOT NULL,
+ `campaign_image_position` int(11) NOT NULL DEFAULT '0',
+ `campaign_image_addedon` timestamp NOT NULL DEFAULT current_timestamp(),
+ `campaign_image_status` enum('ACTIVE','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
+  PRIMARY KEY (`idcampaign_image`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
