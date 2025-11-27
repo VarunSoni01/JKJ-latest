@@ -92,51 +92,38 @@
     firebase.initializeApp(firebaseConfig);
     const firestore = firebase.firestore();
 
-    // Fetch campaigns sorted by position
+    // Fetch campaign images sorted by position
     async function fetchCampaigns() {
         const spinner = document.getElementById("spinner");
 
-        // Get the query string part of the URL
-        const queryString = window.location.search;
-
-        // Create a URLSearchParams object
-        const urlParams = new URLSearchParams(queryString);
-
-        // Get the value of the 'page' parameter
-        // const campaignName = urlParams.get('campaign');
-        const campaignName = decodeURIComponent("<?php echo ($campaignName); ?>");
-        console.log("Campaign Name:", campaignName);
+        const campaignUid = decodeURIComponent("<?php echo ($campaignName); ?>");
+        console.log("Campaign UID:", campaignUid);
 
         try {
-            const campaignsRef = firestore.collection(campaignName);
-            const querySnapshot = await campaignsRef
-                // .where("status", "==", "Active") // Filter campaigns with status "active"
-                .orderBy("position", "asc") // Sort by position in ascending order
-                .get();
-
-            const images = [];
-            querySnapshot.forEach((doc) => {
-                const data = doc.data();
-                if (data.fileUrl) {
-                    // console.log("Data:", data);
-                    images.push(data.fileUrl); // Assuming `fileUrl` contains the image URL
+            // Fetch campaign images from API
+            const response = await fetch(baseUrl + 'api/get-campaign-images/' + encodeURIComponent(campaignUid), {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
                 }
             });
 
-            // console.log("Images:", images);
+            if (!response.ok) {
+                throw new Error('Failed to fetch campaign images');
+            }
 
-            // Use the images array in your application
-            // For example, dynamically display images
-            // images.forEach((url) => {
-            // const img = document.createElement("img");
-            // img.src = url;
-            // img.alt = "Campaign Image";
-            // img.style.width = "100%";
-            // img.style.pointerEvents = "none";
-            // img.style.userSelect = "none";
-            // document.body.appendChild(img);
-            // });
-            images.forEach((url) => {
+            const result = await response.json();
+
+            if (result.status === 'error') {
+                console.error('Error fetching campaign images:', result.message);
+                return;
+            }
+
+            const images = result.images;
+            console.log("Images:", images);
+
+            // Display images
+            images.forEach((imageData) => {
                 const img = document.createElement("img");
                 img.src = "<?php echo base_url('assets/images/image-loading-placeholder.png'); ?>"; // Placeholder
                 img.alt = "Campaign Image";
@@ -150,7 +137,7 @@
                 actualImage.onload = () => {
                     img.src = actualImage.src; // Replace with actual image
                 };
-                actualImage.src = url;
+                actualImage.src = baseUrl + imageData.image_path;
             });
         } catch (error) {
             console.error("Error fetching campaigns:", error);

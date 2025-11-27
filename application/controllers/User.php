@@ -76,6 +76,46 @@ class User extends CI_Controller
         echo json_encode($response);
     }
 
+    public function getCampaignImages($campaign_uid)
+    {
+        if (empty($campaign_uid)) {
+            $response = array(
+                'status' => 'error',
+                'message' => 'Campaign UID is required'
+            );
+            header('Content-Type: application/json');
+            echo json_encode($response);
+            return;
+        }
+
+        // First get the campaign's internal ID from campaign_uid
+        $this->db->select('idcampaign');
+        $this->db->where('campaign_uid', $campaign_uid);
+        $campaign = $this->db->get('campaigns')->row_array();
+
+        if (empty($campaign)) {
+            return array();
+        }
+
+        // Fetch images for this campaign
+        $this->db->select('campaign_image_uid as image_id, campaign_image_url as image_path, campaign_image_position as position, campaign_image_status as status, campaign_image_addedon as uploaded_on');
+        $this->db->where('campaign_idcampaign', $campaign['idcampaign']);
+        $this->db->order_by('position', 'ASC');
+        $query = $this->db->get('campaign_images');
+
+        $images = $query->result_array();
+
+
+
+        $response = array(
+            'status' => 'success',
+            'images' => $images
+        );
+
+        header('Content-Type: application/json');
+        echo json_encode($response);
+    }
+
     public function showCampaign($campaignName)
     {
         if (empty($campaignName)) {

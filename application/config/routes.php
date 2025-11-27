@@ -60,6 +60,7 @@ $route['campaign/(:any)'] = 'User/showCampaign/$1';
 $route['user-authorised'] = 'User/userAuthorised';
 $route['api/get-campaigns'] = 'User/getCampaigns';
 $route['api/check-user-status'] = 'User/checkUserStatus';
+$route['api/get-campaign-images/(:any)'] = 'User/getCampaignImages/$1';
 
 $route['admin'] = 'Admin/index';
 $route['admin/dashboard'] = 'Admin/dashboard';
