@@ -723,8 +723,23 @@
                     <!-- Choose campaign -->
                     <div class="campaign-selector" id="campaign-selector" style="display: none;">
                         <h2>All Campaigns</h2>
-                        <div class="campaign-container" id="campaignContainer">
-                            <!-- Campaign cards will be inserted here -->
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead class="table-header">
+                                    <tr>
+                                        <th>
+                                            <input type="checkbox" id="selectAllCampaigns" onclick="toggleSelectAllCampaigns(this)" />
+                                        </th>
+                                        <th>S.No</th>
+                                        <th>Thumbnail</th>
+                                        <th>Campaign Name</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="campaignContainer">
+                                    <!-- Campaign rows will be inserted here -->
+                                </tbody>
+                            </table>
                         </div>
                     </div>
 
@@ -1066,39 +1081,114 @@
                     container.innerHTML = ""; // Clear existing content
 
                     if (!campaigns || campaigns.length === 0) {
-                        container.innerHTML = '<p class="text-center">No campaigns found.</p>';
+                        container.innerHTML = '<tr><td colspan="5" class="text-center">No campaigns found.</td></tr>';
                         return;
                     }
 
                     campaigns.forEach((campaign, index) => {
-                        const card = document.createElement("div");
-                        card.className = "campaign-card";
+                        const row = document.createElement("tr");
+                        row.setAttribute("data-campaign-id", campaign.campaign_id);
+                        row.style.cursor = "pointer";
 
-                        // Create card content with thumbnail if available
-                        let cardContent = `<div class="campaign-title">${index + 1}. ${campaign.campaign_name}</div>`;
-
+                        let thumbnailHtml = '<span class="text-muted">No Image</span>';
                         if (campaign.campaign_thumbnail) {
-                            cardContent = `
-                                <img src="<?php echo base_url(); ?>${campaign.campaign_thumbnail}" 
+                            thumbnailHtml = `<img src="<?php echo base_url(); ?>${campaign.campaign_thumbnail}" 
                                      alt="${campaign.campaign_name}" 
-                                     style="width: 100%; height: 150px; object-fit: cover; border-radius: 8px 8px 0 0;">
-                                <div class="campaign-title" style="padding: 10px;">${index + 1}. ${campaign.campaign_name}</div>
-                            `;
+                                     style="width: 80px; height: 80px; object-fit: cover; border-radius: 8px;">`;
                         }
 
-                        card.innerHTML = cardContent;
+                        row.innerHTML = `
+                            <td>
+                                <input type="checkbox" class="campaign-row-checkbox" onclick="updateCampaignSelectedCount(event)" id="campaign_${campaign.campaign_id}">
+                            </td>
+                            <td>${index + 1}</td>
+                            <td>${thumbnailHtml}</td>
+                            <td class="campaign-name-cell">${campaign.campaign_name}</td>
+                            <td>
+                                <button class="btn btn-sm btn-primary action-btn" onclick="viewCampaign(event, '${campaign.campaign_id}')">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                                <button class="btn btn-sm btn-danger action-btn" onclick="deleteCampaign(event, '${campaign.campaign_id}')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        `;
 
-                        // Add click event for redirect
-                        card.onclick = () => {
-                            const encodedId = encodeURIComponent(campaign.campaign_id);
-                            window.location.href = `?page=showcampaign&campaign=${encodedId}`;
-                        };
+                        // Add click event for entire row (except checkbox and buttons)
+                        row.addEventListener('click', function(e) {
+                            if (e.target.type !== 'checkbox' && !e.target.closest('button')) {
+                                const encodedId = encodeURIComponent(campaign.campaign_id);
+                                window.location.href = `?page=showcampaign&campaign=${encodedId}`;
+                            }
+                        });
 
-                        container.appendChild(card);
+                        container.appendChild(row);
                     });
                 } catch (error) {
                     console.error("Error:", error);
                     alert("Failed to load campaigns. Please try again.");
+                } finally {
+                    document.getElementById("spinner-overlay").style.display = "none";
+                }
+            }
+
+            function toggleSelectAllCampaigns(checkbox) {
+                const checkboxes = document.querySelectorAll(".campaign-row-checkbox");
+                checkboxes.forEach((cb) => (cb.checked = checkbox.checked));
+                updateCampaignSelectedCount();
+            }
+
+            function updateCampaignSelectedCount(event) {
+                if (event) {
+                    event.stopPropagation();
+                }
+                const selectedCount = document.querySelectorAll(".campaign-row-checkbox:checked").length;
+                document.getElementById("selectedCount").innerText = selectedCount;
+                if (selectedCount > 0) {
+                    document.getElementById("selectedCountDiv").style.display = "flex";
+                } else {
+                    document.getElementById("selectedCountDiv").style.display = "none";
+                }
+            }
+
+            function viewCampaign(event, campaignId) {
+                event.stopPropagation();
+                const encodedId = encodeURIComponent(campaignId);
+                window.location.href = `?page=showcampaign&campaign=${encodedId}`;
+            }
+
+            async function deleteCampaign(event, campaignId) {
+                event.stopPropagation();
+                if (!confirm("Are you sure you want to delete this campaign?")) {
+                    return;
+                }
+
+                document.getElementById("spinner-overlay").style.display = "flex";
+
+                try {
+                    const response = await fetch(`<?php echo base_url('admin/api/delete-campaign/'); ?>${campaignId}`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        }
+                    });
+
+                    if (!response.ok) {
+                        throw new Error("Failed to delete campaign");
+                    }
+
+                    const result = await response.json();
+
+                    if (result.status === 'success') {
+                        alert("Campaign deleted successfully!");
+                        displayCampaigns();
+                    } else {
+                        alert("Error: " + result.message);
+                    }
+
+                } catch (error) {
+                    console.error("Error deleting campaign:", error);
+                    alert("Failed to delete campaign. Please try again.");
                 } finally {
                     document.getElementById("spinner-overlay").style.display = "none";
                 }
@@ -1534,6 +1624,80 @@
                     });
                 console.log(selectedRows);
                 return selectedRows;
+            }
+
+            function getCampaignSelectedRows() {
+                const selectedRows = [];
+                document
+                    .querySelectorAll(".campaign-row-checkbox:checked")
+                    .forEach((checkbox) => {
+                        const row = checkbox.closest("tr");
+                        const campaignId = row.getAttribute("data-campaign-id");
+                        selectedRows.push(campaignId);
+                    });
+                console.log(selectedRows);
+                return selectedRows;
+            }
+
+            async function deleteSelectedRows() {
+                const selectedRows = getCampaignSelectedRows();
+                console.log(selectedRows);
+                if (selectedRows.length === 0) {
+                    alert("No campaigns selected.");
+                    return;
+                }
+
+                if (!confirm(`Are you sure you want to delete ${selectedRows.length} selected campaign(s)?`)) {
+                    return;
+                }
+
+                document.getElementById("spinner-overlay").style.display = "flex";
+
+                try {
+                    let successCount = 0;
+                    let failCount = 0;
+
+                    for (const campaignId of selectedRows) {
+                        try {
+                            const response = await fetch(`<?php echo base_url('admin/api/delete-campaign/'); ?>${campaignId}`, {
+                                method: "POST",
+                                headers: {
+                                    "Content-Type": "application/json"
+                                }
+                            });
+
+                            if (!response.ok) {
+                                throw new Error("Failed to delete campaign");
+                            }
+
+                            const result = await response.json();
+
+                            if (result.status === 'success') {
+                                successCount++;
+                            } else {
+                                failCount++;
+                                console.error(`Failed to delete campaign ${campaignId}:`, result.message);
+                            }
+                        } catch (error) {
+                            failCount++;
+                            console.error(`Error deleting campaign ${campaignId}:`, error);
+                        }
+                    }
+
+                    if (failCount === 0) {
+                        alert(`Successfully deleted ${successCount} campaign(s)!`);
+                    } else {
+                        alert(`Deleted ${successCount} campaign(s). Failed to delete ${failCount} campaign(s).`);
+                    }
+
+                    displayCampaigns();
+
+                } catch (error) {
+                    console.error("Error deleting campaigns:", error);
+                    alert("Failed to delete campaigns. Please try again.");
+                } finally {
+                    document.getElementById("spinner-overlay").style.display = "none";
+                }
             }
 
             async function deleteUserSelectedRows() {

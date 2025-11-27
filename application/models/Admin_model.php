@@ -36,6 +36,7 @@ class Admin_model extends CI_Model
     public function get_all_campaigns()
     {
         $this->db->select('campaign_uid as campaign_id, campaign_name, campaign_thumbnail, campaign_addedon');
+        $this->db->order_by('campaign_addedon', 'DESC');
         $query = $this->db->get('campaigns');
         return $query->result_array();
     }
@@ -137,5 +138,33 @@ class Admin_model extends CI_Model
 
         $this->db->insert('user', $data);
         return $this->db->affected_rows() > 0;
+    }
+
+    public function delete_campaign($campaign_uid)
+    {
+        // Start transaction
+        $this->db->trans_start();
+
+        // First get the campaign's internal ID
+        $this->db->select('idcampaign');
+        $this->db->where('campaign_uid', $campaign_uid);
+        $campaign = $this->db->get('campaigns')->row_array();
+
+        if (!empty($campaign)) {
+            $campaign_id = $campaign['idcampaign'];
+
+            // Delete campaign images first (foreign key constraint)
+            $this->db->where('campaign_idcampaign', $campaign_id);
+            $this->db->delete('campaign_images');
+
+            // Delete campaign
+            $this->db->where('campaign_uid', $campaign_uid);
+            $this->db->delete('campaigns');
+        }
+
+        // Complete transaction
+        $this->db->trans_complete();
+
+        return $this->db->trans_status();
     }
 }

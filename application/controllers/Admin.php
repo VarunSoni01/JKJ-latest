@@ -258,6 +258,50 @@ class Admin extends CI_Controller
             'campaigns' => $campaigns
         );
 
+        header('Content-Type: application/json');
+        echo json_encode($message);
+    }
+
+    public function deleteCampaign($campaign_uid)
+    {
+        // Check if logged in
+        if (!$this->session->userdata('admin_logged_in')) {
+            $message = array(
+                'status' => 'error',
+                'error' => 'unauthorized',
+                'message' => 'Unauthorized access. Please login as admin.'
+            );
+            header('Content-Type: application/json');
+            echo json_encode($message);
+            return;
+        }
+
+        if (empty($campaign_uid)) {
+            $message = array(
+                'status' => 'error',
+                'message' => 'Campaign UID is required'
+            );
+            header('Content-Type: application/json');
+            echo json_encode($message);
+            return;
+        }
+
+        // Delete campaign and its images
+        $this->load->model('Admin_model');
+        $result = $this->Admin_model->delete_campaign($campaign_uid);
+
+        if ($result) {
+            $message = array(
+                'status' => 'success',
+                'message' => 'Campaign deleted successfully'
+            );
+        } else {
+            $message = array(
+                'status' => 'error',
+                'message' => 'Failed to delete campaign'
+            );
+        }
+
         echo json_encode($message);
     }
 
