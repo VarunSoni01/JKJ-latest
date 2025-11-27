@@ -118,6 +118,7 @@ class Admin extends CI_Controller
 
         // Validate campaign name
         $campaignName = $this->input->post('campaign_name', TRUE);
+
         if (empty($campaignName)) {
             $message = array(
                 'status' => 'error',

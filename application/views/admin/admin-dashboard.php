@@ -1017,8 +1017,8 @@
                         console.error("Error:", error);
                     } finally {
                         // Hide the spinner after operations are complete
-                        document.getElementById("spinner-overlay").style.display = "none";
-                        document.location.reload();
+                        // document.getElementById("spinner-overlay").style.display = "none";
+                        // document.location.reload();
                     }
                 });
 
@@ -1044,7 +1044,7 @@
                 console.log("Success:", result);
                 if (result.status === 'success') {
                     alert("Campaign added successfully.");
-                    document.location.reload();
+                    // document.location.reload();
                 } else {
                     alert("Error adding campaign: " + result.message);
                 }
