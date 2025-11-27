@@ -59,6 +59,7 @@ $route['campaigns'] = 'User/showCampaignsList';
 $route['campaign/(:any)'] = 'User/showCampaign/$1';
 $route['user-authorised'] = 'User/userAuthorised';
 $route['api/get-campaigns'] = 'User/getCampaigns';
+$route['api/check-user-status'] = 'User/checkUserStatus';
 
 $route['admin'] = 'Admin/index';
 $route['admin/dashboard'] = 'Admin/dashboard';

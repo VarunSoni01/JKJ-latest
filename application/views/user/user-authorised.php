@@ -533,18 +533,29 @@
                     throw new Error('This link has expired. Links are valid for 24 hours only.');
                 }
 
-                // Check if user exists in users collection
-                const userDoc = await firestore.collection('users').doc(mobileNumber).get();
+                // Check if user exists and is active via API
+                const userCheckUrl = '<?php echo base_url('api/check-user-status'); ?>';
+                const userCheckResponse = await fetch(userCheckUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        mobile_number: mobileNumber
+                    })
+                });
 
-                if (!userDoc.exists) {
+                const userCheckData = await userCheckResponse.json();
+
+                if (!userCheckResponse.ok || userCheckData.status === 'error') {
+                    throw new Error(userCheckData.message || 'Unable to verify user status. Please try again.');
+                }
+
+                if (!userCheckData.exists) {
                     throw new Error('User not found in the system. Please contact support for assistance at +919179 185316.');
                 }
 
-                // Check user status
-                const userData = userDoc.data();
-                const userStatus = (userData.status || '').toLowerCase();
-
-                if (userStatus !== 'active') {
+                if (userCheckData.user_status !== 'ACTIVE') {
                     throw new Error('Your account is not active. Please contact support for assistance at +919179 185316.');
                 }
 

@@ -132,6 +132,7 @@ async function fetchCampaigns() {
 
         campaigns.forEach(campaign => {
             const campaignName = campaign.campaign_name || "Unnamed Campaign";
+            const campaignUid = campaign.campaign_id || campaign.campaign_uid;
             const campaignThumbnail = campaign.campaign_thumbnail
                 ? baseUrl + campaign.campaign_thumbnail
                 : baseUrl + "assets/images/jkj-logo.png";
@@ -178,7 +179,7 @@ async function fetchCampaigns() {
 
             // Click handler
             campaignContainer.addEventListener('click', function () {
-                window.location = baseUrl + `campaign/${encodeURIComponent(campaignName)}`;
+                window.location = baseUrl + `campaign/${encodeURIComponent(campaignUid)}`;
             });
         });
 

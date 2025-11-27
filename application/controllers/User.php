@@ -35,6 +35,47 @@ class User extends CI_Controller
         echo json_encode($response);
     }
 
+    public function checkUserStatus()
+    {
+        // Get JSON input
+        $json = file_get_contents('php://input');
+        $data = json_decode($json, true);
+
+        $mobile_number = isset($data['mobile_number']) ? trim($data['mobile_number']) : '';
+
+        if (empty($mobile_number)) {
+            $response = array(
+                'status' => 'error',
+                'message' => 'Mobile number is required'
+            );
+            header('Content-Type: application/json');
+            echo json_encode($response);
+            return;
+        }
+
+        // Check if user exists in database
+        $this->db->where('user_number', $mobile_number);
+        $user = $this->db->get('user')->row();
+
+        if (!$user) {
+            $response = array(
+                'status' => 'success',
+                'exists' => false,
+                'message' => 'User not found'
+            );
+        } else {
+            $response = array(
+                'status' => 'success',
+                'exists' => true,
+                'user_status' => $user->user_status,
+                'user_uid' => $user->user_uid
+            );
+        }
+
+        header('Content-Type: application/json');
+        echo json_encode($response);
+    }
+
     public function showCampaign($campaignName)
     {
         if (empty($campaignName)) {
