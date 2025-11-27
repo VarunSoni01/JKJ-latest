@@ -426,4 +426,106 @@ class Admin extends CI_Controller
 
         echo json_encode($message);
     }
+
+    public function toggleUserStatus()
+    {
+        // Check if logged in
+        if (!$this->session->userdata('admin_logged_in')) {
+            $message = array(
+                'status' => 'error',
+                'error' => 'unauthorized',
+                'message' => 'Unauthorized access. Please login as admin.'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Get user_id and status from POST data
+        $user_id = $this->input->post('user_id', TRUE);
+        $status = $this->input->post('status', TRUE);
+
+        if (empty($user_id) || empty($status)) {
+            $message = array(
+                'status' => 'error',
+                'message' => 'User ID and status are required'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Validate status value
+        $valid_statuses = array('ACTIVE', 'INACTIVE');
+        if (!in_array(strtoupper($status), $valid_statuses)) {
+            $message = array(
+                'status' => 'error',
+                'message' => 'Invalid status value. Must be ACTIVE or INACTIVE'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Update user status
+        $this->load->model('Admin_model');
+        $result = $this->Admin_model->updateUserStatus($user_id, strtoupper($status));
+
+        if ($result) {
+            $message = array(
+                'status' => 'success',
+                'message' => 'User status updated successfully'
+            );
+        } else {
+            $message = array(
+                'status' => 'error',
+                'message' => 'Failed to update user status'
+            );
+        }
+
+        echo json_encode($message);
+    }
+
+    public function deleteUser($user_id = null)
+    {
+        // Check if logged in
+        if (!$this->session->userdata('admin_logged_in')) {
+            $message = array(
+                'status' => 'error',
+                'error' => 'unauthorized',
+                'message' => 'Unauthorized access. Please login as admin.'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Get user_id from parameter or POST data
+        if (empty($user_id)) {
+            $user_id = $this->input->post('user_id', TRUE);
+        }
+
+        if (empty($user_id)) {
+            $message = array(
+                'status' => 'error',
+                'message' => 'User ID is required'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Delete user from database
+        $this->load->model('Admin_model');
+        $result = $this->Admin_model->deleteUser($user_id);
+
+        if ($result) {
+            $message = array(
+                'status' => 'success',
+                'message' => 'User deleted successfully'
+            );
+        } else {
+            $message = array(
+                'status' => 'error',
+                'message' => 'Failed to delete user'
+            );
+        }
+
+        echo json_encode($message);
+    }
 }

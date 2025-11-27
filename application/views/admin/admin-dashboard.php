@@ -1331,82 +1331,174 @@
                 window.location.reload();
             }
 
-            function getUsers() {
+            async function getUsers() {
                 document.getElementById("spinner-overlay").style.display = "flex";
-                document.addEventListener("DOMContentLoaded", async function() {
+
+                try {
+                    // Fetch users from API
+                    const response = await fetch("<?php echo base_url('admin/api/get-users'); ?>", {
+                        method: "GET",
+                        headers: {
+                            "Content-Type": "application/json"
+                        }
+                    });
+
+                    if (!response.ok) {
+                        throw new Error("Failed to fetch users");
+                    }
+
+                    const result = await response.json();
+
+                    if (result.status === 'error') {
+                        console.error("Error fetching users:", result.message);
+                        alert(result.message);
+                        return;
+                    }
+
+                    const users = result.users;
+                    console.log("Users:", users);
+
                     const userTableBody = document.getElementById("userTableBody");
                     const userTable = document.getElementById("userTable");
                     const entryInfo = document.querySelector(
                         ".d-flex.justify-content-between.user-entries span"
                     );
 
-                    try {
-                        // Reference Firestore collection
-                        const usersCollection = firestore.collection("users");
+                    // Clear existing table rows
+                    userTableBody.innerHTML = "";
 
-                        // Fetch documents from the collection
-                        // const snapshot = await usersCollection.get();
-                        const snapshot = await usersCollection.orderBy("registration_date", "asc").get();
-
-
-                        if (snapshot.empty) {
-                            userTable.style.display = "none"; // Hide table if no data
-                            entryInfo.style.display = "none"; // Hide entry info
-                            const noDataRow = document.createElement("tr");
-                            noDataRow.innerHTML = `<td colspan="5" class="text-center">No users found.</td>`;
-                            userTableBody.appendChild(noDataRow); // Add "No users found" row
-                            console.log("No users found.");
-                            return;
-                        }
-
-                        userTable.style.display = "block"; // Show table
-                        let i = 1;
-                        console.log("Here");
-                        snapshot.forEach((doc) => {
-                            const user = doc.data();
-                            const row = document.createElement("tr");
-                            row.setAttribute("data-id", user.MobileNumber); // Add data-id attribute to the row
-                            row.setAttribute("data-name", "users");
-                            row.innerHTML = `
-                <td>
-                  <input type="checkbox" class="user-row-checkbox" onclick="updateUserSelectedCount()" id="${doc.id
-                }">
-                </td>
-                <td>${i++}</td>
-                <td>${user.MobileNumber || "N/A"}</td>
-                <td>
-                  <span class="badge ${user.status?.toUpperCase() === "ACTIVE" ? "bg-success" : "bg-secondary"
-                }">
-                    ${user.status?.toUpperCase() || "N/A"}
-                  </span>
-                </td>
-                <td>
-                  <button class="btn btn-sm ${user.status?.toUpperCase() === "ACTIVE" ? "btn-secondary" : "btn-success"}" onclick="toggleStatus('${doc.id}', '${user.status?.toUpperCase()}', 'users')">
-                    <i class="bi ${user.status?.toUpperCase() === "ACTIVE"
-                  ? "bi-x-circle"
-                  : "bi-check-circle"
-                }"></i>
-                  </button>
-                  <button class="btn btn-sm btn-primary" onclick="generateUserLink('${user.MobileNumber}')">
-                    <i class="bi bi-link-45deg"></i>
-                  </button>
-                  <button class="btn btn-sm btn-danger" onclick="deleteCampaign('${doc.id}','users')">
-                    <i class="bi bi-trash"></i>
-                  </button>
-                </td>
-              `;
-                            userTableBody.appendChild(row);
-                            usersArray.push(user.mobileNumber);
-
-
-                            // Update entry info
-                            entryInfo.textContent = `Showing 1 to ${i - 1} of ${i - 1} entries`;
-                        });
-                    } catch (error) {
-                        console.error("Error fetching Firestore data:", error);
+                    if (!users || users.length === 0) {
+                        userTable.style.display = "none";
+                        entryInfo.style.display = "none";
+                        const noDataRow = document.createElement("tr");
+                        noDataRow.innerHTML = `<td colspan="5" class="text-center">No users found.</td>`;
+                        userTableBody.appendChild(noDataRow);
+                        return;
                     }
-                });
-                document.getElementById("spinner-overlay").style.display = "none";
+
+                    userTable.style.display = "block";
+
+                    users.forEach((user, index) => {
+                        const row = document.createElement("tr");
+                        row.setAttribute("data-id", user.user_id);
+                        row.setAttribute("data-mobile", user.mobile_number);
+
+                        const status = user.status || 'ACTIVE';
+                        const isActive = status.toUpperCase() === 'ACTIVE';
+                        const badgeClass = isActive ? 'bg-success' : 'bg-secondary';
+                        const buttonClass = isActive ? 'btn-secondary' : 'btn-success';
+                        const buttonIcon = isActive ? 'bi-x-circle' : 'bi-check-circle';
+
+                        row.innerHTML = `
+                            <td>
+                                <input type="checkbox" class="user-row-checkbox" onclick="updateUserSelectedCount()" id="user_${user.user_id}">
+                            </td>
+                            <td>${index + 1}</td>
+                            <td>${user.mobile_number || "N/A"}</td>
+                            <td>
+                                <span class="badge ${badgeClass}">${status.toUpperCase()}</span>
+                            </td>
+                            <td>
+                                <button class="btn btn-sm ${buttonClass} action-btn" onclick="toggleUserStatus('${user.user_id}', '${status.toUpperCase()}')">
+                                    <i class="bi ${buttonIcon}"></i>
+                                </button>
+                                <button class="btn btn-sm btn-primary action-btn" onclick="generateUserLink('${user.mobile_number}')">
+                                    <i class="bi bi-link-45deg"></i>
+                                </button>
+                                <button class="btn btn-sm btn-danger action-btn" onclick="deleteUser('${user.user_id}')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        `;
+
+                        userTableBody.appendChild(row);
+                        usersArray.push(user.mobile_number);
+                    });
+
+                    // Update entry info
+                    entryInfo.textContent = `Showing 1 to ${users.length} of ${users.length} entries`;
+
+                } catch (error) {
+                    console.error("Error:", error);
+                    alert("Failed to load users. Please try again.");
+                } finally {
+                    document.getElementById("spinner-overlay").style.display = "none";
+                }
+            }
+
+            // Function to toggle user status
+            async function toggleUserStatus(userId, currentStatus) {
+                document.getElementById("spinner-overlay").style.display = "flex";
+
+                try {
+                    const newStatus = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+
+                    const response = await fetch("<?php echo base_url('admin/api/toggle-user-status'); ?>", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/x-www-form-urlencoded"
+                        },
+                        body: `user_id=${userId}&status=${newStatus}`
+                    });
+
+                    if (!response.ok) {
+                        throw new Error("Failed to update user status");
+                    }
+
+                    const result = await response.json();
+
+                    if (result.status === 'success') {
+                        alert("User status updated successfully!");
+                        // Reload users list
+                        getUsers();
+                    } else {
+                        alert("Error: " + result.message);
+                    }
+
+                } catch (error) {
+                    console.error("Error updating user status:", error);
+                    alert("Failed to update user status. Please try again.");
+                } finally {
+                    document.getElementById("spinner-overlay").style.display = "none";
+                }
+            }
+
+            // Function to delete a user
+            async function deleteUser(userId) {
+                if (!confirm("Are you sure you want to delete this user?")) {
+                    return;
+                }
+
+                document.getElementById("spinner-overlay").style.display = "flex";
+
+                try {
+                    const response = await fetch(`<?php echo base_url('admin/api/delete-user/'); ?>${userId}`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        }
+                    });
+
+                    if (!response.ok) {
+                        throw new Error("Failed to delete user");
+                    }
+
+                    const result = await response.json();
+
+                    if (result.status === 'success') {
+                        alert("User deleted successfully!");
+                        // Reload users list
+                        getUsers();
+                    } else {
+                        alert("Error: " + result.message);
+                    }
+
+                } catch (error) {
+                    console.error("Error deleting user:", error);
+                    alert("Failed to delete user. Please try again.");
+                } finally {
+                    document.getElementById("spinner-overlay").style.display = "none";
+                }
             }
 
             // Select all sidebar links

@@ -86,11 +86,32 @@ class Admin_model extends CI_Model
 
 
         $this->db->select('user_uid as user_id,
-                                user_number,
+                                user_number as mobile_number,
                                 user_status as status,
                                 user_planexpiry as plan_expiry,
                                 user_addedon as added_on');
+        $this->db->order_by('added_on', 'DESC');
         $query = $this->db->get('user');
         return $query->result_array();
+    }
+
+    public function updateUserStatus($user_uid, $status)
+    {
+        $data = array(
+            'user_status' => $status
+        );
+
+        $this->db->where('user_uid', $user_uid);
+        $this->db->update('user', $data);
+
+        return $this->db->affected_rows() > 0;
+    }
+
+    public function deleteUser($user_uid)
+    {
+        $this->db->where('user_uid', $user_uid);
+        $this->db->delete('user');
+
+        return $this->db->affected_rows() > 0;
     }
 }
