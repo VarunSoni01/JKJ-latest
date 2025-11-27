@@ -17,14 +17,21 @@ class Admin extends CI_Controller
             redirect('admin/dashboard');
         }
 
+
         // Handle POST request (form submission)
         if ($this->input->method() === 'post') {
             $this->login();
             return;
         }
 
-        // Show login form
-        $this->load->view('admin/admin-login');
+        $data = array(
+            'remembered_email' => $this->session->userdata('remember_me_username') ?? '',
+            'remembered_password' => $this->session->userdata('remember_me_password') ?? '',
+            'is_remembered' => $this->session->userdata('admin_remember_me') ?? FALSE,
+        );
+
+        // Show login form with remember me data
+        $this->load->view('admin/admin-login', $data);
     }
 
     private function login()
@@ -52,21 +59,17 @@ class Admin extends CI_Controller
                 'admin_id' => 1,
                 'admin_username' => $username,
                 'admin_email' => $username,
-                'admin_logged_in' => TRUE
+                'admin_logged_in' => TRUE,
+                'admin_remember_me' => $remember_me ? TRUE : FALSE
             );
+            if ($remember_me) {
+                $session_data['remember_me_username'] = $username;
+                $session_data['remember_me_password'] = $password;
+            }
             $this->session->set_userdata($session_data);
 
-            // Set remember me cookie if checked
-            if ($remember_me) {
-                $cookie = array(
-                    'name'   => 'admin_remember',
-                    'value'  => base64_encode($username . ':' . md5($password)),
-                    'expire' => 30 * 24 * 60 * 60, // 30 days
-                    'secure' => FALSE
-                );
-            }
-
             $this->session->set_flashdata('success', 'Login successful! Welcome back, Dr. Manoj.');
+            $this->session->set_flashdata('remember_me', $remember_me ? TRUE : FALSE);
             redirect('admin/dashboard');
         } else {
             $this->session->set_flashdata('error', 'Invalid email or password');

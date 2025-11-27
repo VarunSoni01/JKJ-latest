@@ -269,7 +269,7 @@
                 <label for="username">
                     <i class="bi bi-envelope-fill"></i> Email
                 </label>
-                <input type="email" class="form-control" id="username" name="username" placeholder="Enter your email" required autocomplete="email">
+                <input type="email" class="form-control" id="username" name="username" placeholder="Enter your email" required autocomplete="email" value="<?php echo isset($remembered_email) ? htmlspecialchars($remembered_email) : ''; ?>">
             </div>
 
             <div class="form-group">
@@ -277,13 +277,13 @@
                     <i class="bi bi-lock-fill"></i> Password
                 </label>
                 <div class="password-wrapper">
-                    <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password">
-                    <i class="bi bi-eye password-toggle" id="togglePassword"></i>
+                    <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password" value="<?php echo isset($remembered_password) ? ($remembered_password) : ''; ?>">
+                    <i class=" bi bi-eye password-toggle" id="togglePassword"></i>
                 </div>
             </div>
 
             <div class="remember-me">
-                <input type="checkbox" id="rememberMe" name="remember_me" value="1">
+                <input type="checkbox" id="rememberMe" name="remember_me" value="1" <?php echo (isset($is_remembered) && $is_remembered) ? 'checked' : ''; ?>>
                 <label for="rememberMe">Remember me for 30 days</label>
             </div>
 
