@@ -1035,133 +1035,241 @@
                 }
             }
 
-            // Fetch and display campaigns
             async function displayCampaigns() {
-                const campaignNameRef = firestore.collection("campaign-name");
-                const campaignNameSnapshot = await campaignNameRef.get();
-                const campaignNames = campaignNameSnapshot.docs.map(doc => doc.data().name);
-                console.log("Campaign Names:", campaignNames);
+                try {
+                    document.getElementById("spinner-overlay").style.display = "flex";
 
-                const container = document.getElementById("campaignContainer");
-                campaignNames.forEach((name, index) => {
-                    const card = document.createElement("div");
-                    card.className = "campaign-card";
-                    card.innerHTML = `<div class="campaign-title">${index + 1}. ${name}</div>`;
-                    // Add click event for redirect
-                    card.onclick = () => {
-                        const encodedName = encodeURIComponent(name);
-                        window.location.href = `?page=showcampaign&campaign=${encodedName}`;
-                    };
-                    container.appendChild(card);
-                });
+                    // Fetch campaigns from API
+                    const response = await fetch("<?php echo base_url('admin/api/get-campaigns'); ?>", {
+                        method: "GET",
+                        headers: {
+                            "Content-Type": "application/json"
+                        }
+                    });
+
+                    if (!response.ok) {
+                        throw new Error("Failed to fetch campaigns");
+                    }
+
+                    const result = await response.json();
+
+                    if (result.status === 'error') {
+                        console.error("Error fetching campaigns:", result.message);
+                        alert(result.message);
+                        return;
+                    }
+
+                    const campaigns = result.campaigns;
+                    console.log("Campaigns:", campaigns);
+
+                    const container = document.getElementById("campaignContainer");
+                    container.innerHTML = ""; // Clear existing content
+
+                    if (!campaigns || campaigns.length === 0) {
+                        container.innerHTML = '<p class="text-center">No campaigns found.</p>';
+                        return;
+                    }
+
+                    campaigns.forEach((campaign, index) => {
+                        const card = document.createElement("div");
+                        card.className = "campaign-card";
+
+                        // Create card content with thumbnail if available
+                        let cardContent = `<div class="campaign-title">${index + 1}. ${campaign.campaign_name}</div>`;
+
+                        if (campaign.campaign_thumbnail) {
+                            cardContent = `
+                                <img src="<?php echo base_url(); ?>${campaign.campaign_thumbnail}" 
+                                     alt="${campaign.campaign_name}" 
+                                     style="width: 100%; height: 150px; object-fit: cover; border-radius: 8px 8px 0 0;">
+                                <div class="campaign-title" style="padding: 10px;">${index + 1}. ${campaign.campaign_name}</div>
+                            `;
+                        }
+
+                        card.innerHTML = cardContent;
+
+                        // Add click event for redirect
+                        card.onclick = () => {
+                            const encodedId = encodeURIComponent(campaign.campaign_id);
+                            window.location.href = `?page=showcampaign&campaign=${encodedId}`;
+                        };
+
+                        container.appendChild(card);
+                    });
+                } catch (error) {
+                    console.error("Error:", error);
+                    alert("Failed to load campaigns. Please try again.");
+                } finally {
+                    document.getElementById("spinner-overlay").style.display = "none";
+                }
             }
 
             // ------------------ Fetch and display campaigns ------------------
-            async function fetchCampaigns(cName) {
-                // document.getElementById("spinner-overlay").style.display = "flex";
-                const campaigns = [];
+            async function fetchCampaigns(campaignId) {
                 document.getElementById("spinner-overlay").style.display = "flex";
+
                 try {
-                    // Fetch all campaign names from the 'campaign-name' collection
-                    // const campaignNameRef = firestore.collection("campaign-name");
-                    // const campaignNameSnapshot = await campaignNameRef.get();
+                    // Fetch campaign images from API
+                    const response = await fetch(`<?php echo base_url('admin/api/get-campaign-images/'); ?>${campaignId}`, {
+                        method: "GET",
+                        headers: {
+                            "Content-Type": "application/json"
+                        }
+                    });
 
-                    // const campaignNames = campaignNameSnapshot.docs.map(
-                    //   (doc) => doc.data().name
-                    // );
-                    var i = 1;
-                    // console.log("Campaign Names:", campaignNames);
-
-                    const campaignNames = [];
-                    campaignNames.push(cName);
-                    // Fetch all data from each campaign collection
-                    for (const campaignName of campaignNames) {
-                        console.log(campaignName);
-                        const campaignRef = firestore.collection(campaignName);
-                        // const campaignSnapshot = await campaignRef.get();
-                        const campaignSnapshot = await campaignRef.orderBy('position', 'asc').get();
-
-
-                        campaignSnapshot.forEach((doc) => {
-                            const data = doc.data();
-                            const campaign = {
-                                id: i++,
-                                documentId: doc.id,
-                                name: data.name,
-                                image: data.fileUrl,
-                                position: data.position,
-                                status: data.status,
-                            };
-                            campaigns.push(campaign);
-                        });
+                    if (!response.ok) {
+                        throw new Error("Failed to fetch campaign images");
                     }
 
+                    const result = await response.json();
+
+                    if (result.status === 'error') {
+                        console.error("Error fetching campaign images:", result.message);
+                        alert(result.message);
+                        return;
+                    }
+
+                    const images = result.images;
+                    console.log("Campaign Images:", images);
+
+                    const tableBody = document.getElementById("campaignTableBody");
+                    const entryInfo = document.querySelector(
+                        ".d-flex.justify-content-between.table-entries span"
+                    );
+
+                    // Clear existing table rows
+                    tableBody.innerHTML = "";
+
+                    if (!images || images.length === 0) {
+                        const noDataRow = document.createElement("tr");
+                        noDataRow.innerHTML = `<td colspan="6" class="text-center">No images found for this campaign.</td>`;
+                        tableBody.appendChild(noDataRow);
+                        entryInfo.textContent = "Showing 0 entries";
+                        return;
+                    }
+
+                    images.forEach((image, index) => {
+                        const row = document.createElement("tr");
+                        row.setAttribute("data-id", image.image_id);
+                        row.setAttribute("data-campaign-id", campaignId);
+
+                        const status = image.status || 'ACTIVE';
+                        const isActive = status.toUpperCase() === 'ACTIVE';
+                        const badgeClass = isActive ? 'bg-success' : 'bg-secondary';
+                        const buttonClass = isActive ? 'btn-secondary' : 'btn-success';
+                        const buttonIcon = isActive ? 'bi-x-circle' : 'bi-check-circle';
+
+                        row.innerHTML = `
+                            <td>
+                                <input type="checkbox" class="row-checkbox" onclick="updateSelectedCount()" id="img_${image.image_id}">
+                            </td>
+                            <td>${index + 1}</td>
+                            <td>
+                                <img src="<?php echo base_url(); ?>${image.image_path}" 
+                                     alt="Campaign Image" 
+                                     style="max-width: 200px; max-height: 200px; object-fit: contain;">
+                            </td>
+                            <td>${image.position || index + 1}</td>
+                            <td>
+                                <span class="badge ${badgeClass}">${status.toUpperCase()}</span>
+                            </td>
+                            <td>
+                                <button class="btn btn-sm ${buttonClass} action-btn" onclick="toggleImageStatus('${image.image_id}', '${status.toUpperCase()}', '${campaignId}')">
+                                    <i class="bi ${buttonIcon}"></i>
+                                </button>
+                                <button class="btn btn-sm btn-danger action-btn" onclick="deleteImage('${image.image_id}', '${campaignId}')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        `;
+
+                        tableBody.appendChild(row);
+                    });
+
+                    // Update entry info
+                    entryInfo.textContent = `Showing 1 to ${images.length} of ${images.length} entries`;
+
                 } catch (error) {
-                    console.error("Error fetching campaigns:", error);
+                    console.error("Error:", error);
+                    alert("Failed to load campaign images. Please try again.");
+                } finally {
+                    document.getElementById("spinner-overlay").style.display = "none";
                 }
+            }
 
-                const tableBody = document.getElementById("campaignTableBody");
-                const entryInfo = document.querySelector(
-                    ".d-flex.justify-content-between.table-entries span"
-                );
-
-                if (campaigns.empty) {
-                    tableBody.style.display = "none"; // Hide table if no data
-                    entryInfo.style.display = "none"; // Hide entry info
-                    const noDataRow = document.createElement("tr");
-                    noDataRow.innerHTML = `<td colspan="4" class="text-center">No campaign found.</td>`;
-                    tableBody.appendChild(noDataRow); // Add "No users found" row
-                    console.log("No campaign found.");
+            // Function to delete a campaign image
+            async function deleteImage(imageId, campaignId) {
+                if (!confirm("Are you sure you want to delete this image?")) {
                     return;
                 }
 
-                campaigns.forEach((campaign) => {
-                    const row = document.createElement("tr");
-                    row.setAttribute("data-id", campaign.documentId); // Add data-id attribute to the row
-                    row.setAttribute("data-name", campaign.name);
-                    row.innerHTML = `
-                                  <td>
-                                    <input type="checkbox" class="row-checkbox" onclick="updateSelectedCount()" id="${campaign.documentId
-            }">
-                                  </td>
-                                  <td id="${campaign.documentId}">${campaign.id}
-                                      </td>
-                                  <td><img src="${campaign.image
-            }" alt="Campaign Image" style="max-width: 200px; max-height: 200px;"></td>
-                                            <td>${campaign.position}</td>
+                document.getElementById("spinner-overlay").style.display = "flex";
 
-                                  <td>
-                                      <span class="badge ${campaign.status?.toUpperCase() === "ACTIVE"
-              ? "bg-success"
-              : "bg-secondary"
-            }">
-                                          ${campaign.status?.toUpperCase()}
-                                      </span>
-                                  </td>
-                                  <td>
-                                      <button class="btn btn-sm ${campaign.status?.toUpperCase() === "ACTIVE"
-              ? "btn-secondary"
-              : "btn-success"
-            } action-btn" onclick="toggleStatus('${campaign.documentId
-            }', '${campaign.status?.toUpperCase()}', '${campaign.name}')">
-                                          <i class="bi ${campaign.status?.toUpperCase() === "ACTIVE"
-              ? "bi-x-circle"
-              : "bi-check-circle"
-            }"></i>
-                                      </button>
-                                      <button class="btn btn-sm btn-danger action-btn" onclick="deleteCampaign('${campaign.documentId
-            }','${campaign.name}')">
-                                          <i class="bi bi-trash"></i>
-                                      </button>
-                                  </td>
+                try {
+                    const response = await fetch(`<?php echo base_url('admin/api/delete-campaign-image/'); ?>${imageId}`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        }
+                    });
 
-                              `;
-                    tableBody.appendChild(row);
+                    if (!response.ok) {
+                        throw new Error("Failed to delete image");
+                    }
 
-                    // Update entry info
-                    entryInfo.textContent = `Showing 1 to ${campaign.id} of  entries`;
-                });
-                document.getElementById("spinner-overlay").style.display = "none";
+                    const result = await response.json();
+
+                    if (result.status === 'success') {
+                        alert("Image deleted successfully!");
+                        // Reload the campaign images
+                        fetchCampaigns(campaignId);
+                    } else {
+                        alert("Error: " + result.message);
+                    }
+
+                } catch (error) {
+                    console.error("Error deleting image:", error);
+                    alert("Failed to delete image. Please try again.");
+                } finally {
+                    document.getElementById("spinner-overlay").style.display = "none";
+                }
+            }
+
+            // Function to toggle image status
+            async function toggleImageStatus(imageId, currentStatus, campaignId) {
+                document.getElementById("spinner-overlay").style.display = "flex";
+
+                try {
+                    const newStatus = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+
+                    const response = await fetch("<?php echo base_url('admin/api/update-campaign-status'); ?>", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/x-www-form-urlencoded"
+                        },
+                        body: `image_id=${imageId}&status=${newStatus}`
+                    });
+
+                    if (!response.ok) {
+                        throw new Error("Failed to update status");
+                    }
+
+                    const result = await response.json();
+
+                    if (result.status === 'success') {
+                        alert("Status updated successfully!");
+                        // Reload the campaign images
+                        fetchCampaigns(campaignId);
+                    } else {
+                        alert("Error: " + result.message);
+                    }
+
+                } catch (error) {
+                    console.error("Error updating status:", error);
+                    alert("Failed to update status. Please try again.");
+                } finally {
+                    document.getElementById("spinner-overlay").style.display = "none";
+                }
             }
 
             // Function to delete a campaign
@@ -1416,50 +1524,7 @@
                 return selectedRows;
             }
 
-            async function deleteSelectedRows_bk() {
-                const selectedRows = getSelectedRows(); // Retrieve selected row document IDs
-                console.log(selectedRows);
-                if (selectedRows.length === 0) {
-                    alert("No rows selected.");
-                    return;
-                }
-
-                if (confirm("Are you sure you want to delete the selected rows?")) {
-                    document.getElementById("spinner-overlay").style.display = "flex";
-                    try {
-                        const deletePromises = selectedRows.map((row) =>
-                            firestore
-                            .collection(row.campaignName)
-                            .doc(row.documentId)
-                            .delete()
-                        );
-
-                        // Wait for all delete operations to complete
-                        await Promise.all(deletePromises);
-
-                        alert("Selected campaigns deleted successfully!");
-                        // Optionally, remove rows from DOM instead of reloading
-                        selectedRows.forEach((row) => {
-                            const rowElement = document.getElementById(
-                                `row-${row.documentId}`
-                            );
-                            if (rowElement) {
-                                rowElement.remove();
-                            }
-                        });
-
-                        // Refresh the page
-                        // window.location.reload();
-                    } catch (error) {
-                        console.error("Error deleting campaigns:", error);
-                        alert("Failed to delete some or all campaigns. Please try again.");
-                    } finally {
-                        document.getElementById("spinner-overlay").style.display = "none";
-                    }
-                }
-            }
-
-            async function deleteSelectedRows() {
+            async function deleteSelectedRowsBK() {
                 const selectedRows = getSelectedRows(); // Retrieve selected row document IDs
                 console.log(selectedRows);
 

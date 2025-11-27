@@ -260,4 +260,145 @@ class Admin extends CI_Controller
 
         echo json_encode($message);
     }
+
+    public function getCampaignImages($campaign_id)
+    {
+        // Check if logged in
+        if (!$this->session->userdata('admin_logged_in')) {
+            $message = array(
+                'status' => 'error',
+                'error' => 'unauthorized',
+                'message' => 'Unauthorized access. Please login as admin.'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Get campaign_id from query parameter
+        // $campaign_id = $this->input->get('campaign_id', TRUE);
+
+        if (empty($campaign_id)) {
+            $message = array(
+                'status' => 'error',
+                'message' => 'Campaign ID is required'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Fetch campaign images from database
+        $this->load->model('Admin_model');
+        $images = $this->Admin_model->get_campaign_images($campaign_id);
+
+        $message = array(
+            'status' => 'success',
+            'campaign_id' => $campaign_id,
+            'images' => $images
+        );
+
+        echo json_encode($message);
+    }
+
+    public function updateCampaignStatus()
+    {
+        // Check if logged in
+        if (!$this->session->userdata('admin_logged_in')) {
+            $message = array(
+                'status' => 'error',
+                'error' => 'unauthorized',
+                'message' => 'Unauthorized access. Please login as admin.'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Get image_id and status from POST data
+        $image_id = $this->input->post('image_id', TRUE);
+        $status = $this->input->post('status', TRUE);
+
+        if (empty($image_id) || empty($status)) {
+            $message = array(
+                'status' => 'error',
+                'message' => 'Image ID and status are required'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Validate status value
+        $valid_statuses = array('ACTIVE', 'INACTIVE');
+        if (!in_array(strtoupper($status), $valid_statuses)) {
+            $message = array(
+                'status' => 'error',
+                'message' => 'Invalid status value. Must be ACTIVE or INACTIVE'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Update image status
+        $this->load->model('Admin_model');
+        $result = $this->Admin_model->updateCampaignImageStatus($image_id, strtoupper($status));
+
+        if ($result) {
+            $message = array(
+                'status' => 'success',
+                'message' => 'Image status updated successfully'
+            );
+        } else {
+            $message = array(
+                'status' => 'error',
+                'message' => 'Failed to update image status'
+            );
+        }
+
+        echo json_encode($message);
+    }
+
+    public function deleteCampaignImage($image_id = null)
+    {
+        // Check if logged in
+        if (!$this->session->userdata('admin_logged_in')) {
+            $message = array(
+                'status' => 'error',
+                'error' => 'unauthorized',
+                'message' => 'Unauthorized access. Please login as admin.'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Get image_id from parameter or POST data
+        if (empty($image_id)) {
+            $image_id = $this->input->post('image_id', TRUE);
+        }
+
+        if (empty($image_id)) {
+            $message = array(
+                'status' => 'error',
+                'message' => 'Image ID is required'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Delete image from database
+        $this->load->model('Admin_model');
+        $result = $this->Admin_model->deleteCampaignImage($image_id);
+
+        if ($result) {
+            // TODO: Optionally delete the physical file from uploads folder
+            $message = array(
+                'status' => 'success',
+                'message' => 'Image deleted successfully'
+            );
+        } else {
+            $message = array(
+                'status' => 'error',
+                'message' => 'Failed to delete image'
+            );
+        }
+
+        echo json_encode($message);
+    }
 }

@@ -39,4 +39,44 @@ class Admin_model extends CI_Model
         $query = $this->db->get('campaigns');
         return $query->result_array();
     }
+
+    public function get_campaign_images($campaign_id)
+    {
+        // First get the campaign's internal ID from campaign_uid
+        $this->db->select('idcampaign');
+        $this->db->where('campaign_uid', $campaign_id);
+        $campaign = $this->db->get('campaigns')->row_array();
+
+        if (empty($campaign)) {
+            return array();
+        }
+
+        // Fetch images for this campaign
+        $this->db->select('campaign_image_uid as image_id, campaign_image_url as image_path, campaign_image_position as position, campaign_image_status as status, campaign_image_addedon as uploaded_on');
+        $this->db->where('campaign_idcampaign', $campaign['idcampaign']);
+        $this->db->order_by('position', 'ASC');
+        $query = $this->db->get('campaign_images');
+
+        return $query->result_array();
+    }
+
+    public function deleteCampaignImage($campaignImageUid)
+    {
+        $this->db->where('campaign_image_uid', $campaignImageUid);
+        $this->db->delete('campaign_images');
+
+        return $this->db->affected_rows() > 0;
+    }
+
+    public function updateCampaignImageStatus($campaignImageUid, $status)
+    {
+        $data = array(
+            'campaign_image_status' => $status
+        );
+
+        $this->db->where('campaign_image_uid', $campaignImageUid);
+        $this->db->update('campaign_images', $data);
+
+        return $this->db->affected_rows() > 0;
+    }
 }
