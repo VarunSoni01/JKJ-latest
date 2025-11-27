@@ -355,7 +355,7 @@
         <nav class="site-nav">
             <a href="<?php echo site_url(); ?>" class="nav-link">Home</a>
             <a href="<?php echo site_url('plans'); ?>" class="nav-link nav-active">Plans</a>
-            <a href="#" class="nav-link">About</a>
+            <!-- <a href="#" class="nav-link">About</a> -->
         </nav>
     </header>
 

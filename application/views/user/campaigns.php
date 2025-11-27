@@ -63,7 +63,7 @@
             padding: 12px 20px;
             margin: 18px auto 28px;
             border-radius: 12px;
-            max-width: 1100px;
+            /* max-width: 1100px; */
             background: #fff;
             box-shadow: 0 6px 18px rgba(18, 24, 32, 0.06);
             border: 1px solid rgba(18, 24, 32, 0.04)
@@ -158,7 +158,7 @@
         }
 
         .wrap {
-            max-width: 1100px;
+            /* max-width: 1100px; */
             margin: 0 auto 48px;
             padding: 28px
         }
@@ -288,7 +288,7 @@
         <nav class="site-nav">
             <a href="<?php echo site_url(); ?>" class="nav-link">Home</a>
             <a href="<?php echo site_url('plans'); ?>" class="nav-link">Plans</a>
-            <a href="#" class="nav-link">About</a>
+            <!-- <a href="#" class="nav-link">About</a> -->
         </nav>
     </header>
 
