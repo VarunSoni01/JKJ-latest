@@ -80,3 +80,4 @@ $route['admin/api/get-campaigns'] = 'Admin/getCampaigns';
 $route['admin/api/get-campaign-images/(:any)'] = 'Admin/getCampaignImages/$1';
 $route['admin/api/update-campaign-status'] = 'Admin/updateCampaignStatus';
 $route['admin/api/delete-campaign-image/(:any)'] = 'Admin/deleteCampaignImage/$1';
+$route['admin/api/get-users'] = 'Admin/getUsers';

@@ -401,4 +401,29 @@ class Admin extends CI_Controller
 
         echo json_encode($message);
     }
+
+    public function getUsers()
+    {
+        // Check if logged in
+        if (!$this->session->userdata('admin_logged_in')) {
+            $message = array(
+                'status' => 'error',
+                'error' => 'unauthorized',
+                'message' => 'Unauthorized access. Please login as admin.'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Fetch users from database
+        $this->load->model('Admin_model');
+        $users = $this->Admin_model->get_all_users();
+
+        $message = array(
+            'status' => 'success',
+            'users' => $users
+        );
+
+        echo json_encode($message);
+    }
 }

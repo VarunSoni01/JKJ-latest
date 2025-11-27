@@ -79,4 +79,18 @@ class Admin_model extends CI_Model
 
         return $this->db->affected_rows() > 0;
     }
+
+
+    public function get_all_users()
+    {
+
+
+        $this->db->select('user_uid as user_id,
+                                user_number,
+                                user_status as status,
+                                user_planexpiry as plan_expiry,
+                                user_addedon as added_on');
+        $query = $this->db->get('user');
+        return $query->result_array();
+    }
 }
