@@ -167,14 +167,9 @@ class Admin extends CI_Controller
             $uploaded_images = array();
 
             $thumbnailPath = '';
-            echo "<pre>";
             // Loop through each file
             for ($i = 0; $i < count($files['name']); $i++) {
                 if (!empty($files['name'][$i])) {
-                    print_r("<br>");
-                    print_r($i);
-                    echo "\n";
-                    print_r($files['name'][$i]);
                     $_FILES['image']['name'] = $files['name'][$i];
                     $_FILES['image']['type'] = $files['type'][$i];
                     $_FILES['image']['tmp_name'] = $files['tmp_name'][$i];
@@ -182,17 +177,25 @@ class Admin extends CI_Controller
                     $_FILES['image']['size'] = $files['size'][$i];
 
                     $config['upload_path'] = $upload_path;
-                    // $config['allowed_types'] = 'jpg|jpeg|png|gif'; //all types should allowed
-                    // $config['allowed_types'] = 'jpg|jpeg|png|gif'; // --- IGNORE ---
-                    // allow all file types
                     $config['allowed_types'] = '*';
-                    // $config['max_size'] = 5120; // 5MB
                     $config['encrypt_name'] = TRUE;
+                    $config['max_size'] = 0; // No size limit on upload
 
                     $this->upload->initialize($config);
 
                     if ($this->upload->do_upload('image')) {
                         $upload_data = $this->upload->data();
+                        $file_path = $upload_data['full_path'];
+
+                        // Compress image if it's an image file and larger than 5MB
+                        if (in_array(strtolower($upload_data['file_ext']), array('.jpg', '.jpeg', '.png', '.gif'))) {
+                            $file_size_mb = $upload_data['file_size'] / 1024; // Size in MB
+
+                            if ($file_size_mb > 5) {
+                                $this->compressImage($file_path, $file_path, $upload_data['file_ext'], 5);
+                            }
+                        }
+
                         $uploaded_images[] = array(
                             'campaign_image_uid' => uniqid('cimg_'),
                             'campaign_idcampaign' => $campaign_id,
@@ -206,12 +209,6 @@ class Admin extends CI_Controller
                             // first image is thumbnail
                             $thumbnailPath = 'uploads/campaigns/' . $campaignUid . '/' . $upload_data['file_name'];
                         }
-                    } else {
-                        // print_r("\nFailed: ");
-                        // print_r($files['name'][$i]);
-                        // echo "\n";
-                        // print_r($this->upload->display_errors());
-                        // echo "\n";
                     }
                 }
             }
@@ -574,6 +571,128 @@ class Admin extends CI_Controller
         }
 
         echo json_encode($message);
+    }
+
+    private function compressImage($source, $destination, $file_ext, $target_size_mb = 2)
+    {
+        $target_size_bytes = $target_size_mb * 1024 * 1024; // Convert MB to bytes
+        $quality = 90; // Start with high quality
+
+        // Get image info
+        $info = getimagesize($source);
+        if ($info === false) {
+            return false;
+        }
+
+        $mime = $info['mime'];
+
+        // Create image resource based on file type
+        switch (strtolower($file_ext)) {
+            case '.jpg':
+            case '.jpeg':
+                $image = imagecreatefromjpeg($source);
+                break;
+            case '.png':
+                $image = imagecreatefrompng($source);
+                break;
+            case '.gif':
+                $image = imagecreatefromgif($source);
+                break;
+            default:
+                return false;
+        }
+
+        if (!$image) {
+            return false;
+        }
+
+        // Get original dimensions
+        $width = imagesx($image);
+        $height = imagesy($image);
+
+        // Try compression with quality reduction first
+        $temp_file = $destination . '.tmp';
+
+        while ($quality > 10) {
+            // Save with current quality
+            switch (strtolower($file_ext)) {
+                case '.jpg':
+                case '.jpeg':
+                    imagejpeg($image, $temp_file, $quality);
+                    break;
+                case '.png':
+                    // PNG compression level (0-9, where 9 is maximum compression)
+                    $png_quality = round((100 - $quality) / 11);
+                    imagepng($image, $temp_file, $png_quality);
+                    break;
+                case '.gif':
+                    imagegif($image, $temp_file);
+                    break;
+            }
+
+            // Check file size
+            if (file_exists($temp_file) && filesize($temp_file) <= $target_size_bytes) {
+                // Success! Replace original with compressed version
+                rename($temp_file, $destination);
+                imagedestroy($image);
+                return true;
+            }
+
+            // Reduce quality for next attempt
+            $quality -= 10;
+        }
+
+        // If quality reduction isn't enough, try resizing
+        $scale = 0.9;
+        while ($scale > 0.3) {
+            $new_width = round($width * $scale);
+            $new_height = round($height * $scale);
+
+            $resized = imagecreatetruecolor($new_width, $new_height);
+
+            // Preserve transparency for PNG and GIF
+            if (strtolower($file_ext) === '.png' || strtolower($file_ext) === '.gif') {
+                imagealphablending($resized, false);
+                imagesavealpha($resized, true);
+            }
+
+            imagecopyresampled($resized, $image, 0, 0, 0, 0, $new_width, $new_height, $width, $height);
+
+            // Save resized image
+            switch (strtolower($file_ext)) {
+                case '.jpg':
+                case '.jpeg':
+                    imagejpeg($resized, $temp_file, 85);
+                    break;
+                case '.png':
+                    imagepng($resized, $temp_file, 6);
+                    break;
+                case '.gif':
+                    imagegif($resized, $temp_file);
+                    break;
+            }
+
+            imagedestroy($resized);
+
+            // Check file size
+            if (file_exists($temp_file) && filesize($temp_file) <= $target_size_bytes) {
+                // Success! Replace original with compressed version
+                rename($temp_file, $destination);
+                imagedestroy($image);
+                return true;
+            }
+
+            // Reduce scale for next attempt
+            $scale -= 0.1;
+        }
+
+        // If we still can't get under 2MB, save the best we could do
+        if (file_exists($temp_file)) {
+            rename($temp_file, $destination);
+        }
+
+        imagedestroy($image);
+        return true;
     }
 
     public function addUsers()
