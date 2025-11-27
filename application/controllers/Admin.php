@@ -528,4 +528,97 @@ class Admin extends CI_Controller
 
         echo json_encode($message);
     }
+
+    public function addUsers()
+    {
+        // Check if logged in
+        if (!$this->session->userdata('admin_logged_in')) {
+            $message = array(
+                'status' => 'error',
+                'error' => 'unauthorized',
+                'message' => 'Unauthorized access. Please login as admin.'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Get mobile numbers from POST data
+        $mobile_numbers_json = $this->input->post('mobile_numbers');
+
+        if (empty($mobile_numbers_json)) {
+            $message = array(
+                'status' => 'error',
+                'message' => 'Mobile numbers array is required'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Decode JSON array
+        $mobile_numbers = json_decode($mobile_numbers_json, true);
+
+        if (!is_array($mobile_numbers)) {
+            $message = array(
+                'status' => 'error',
+                'message' => 'Invalid mobile numbers format'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Validate mobile numbers (10 digits)
+        $valid_numbers = array();
+        $invalid_numbers = array();
+        $existing_numbers = array();
+        $added_numbers = array();
+
+        $this->load->model('Admin_model');
+
+        foreach ($mobile_numbers as $mobile) {
+            $mobile = trim($mobile);
+
+            // Validate format (10 digits)
+            if (!preg_match('/^[0-9]{10}$/', $mobile)) {
+                $invalid_numbers[] = $mobile;
+                continue;
+            }
+
+            // Check if user already exists
+            if ($this->Admin_model->userExists($mobile)) {
+                $existing_numbers[] = $mobile;
+                continue;
+            }
+
+            $valid_numbers[] = $mobile;
+        }
+
+        // Add valid new users
+        if (!empty($valid_numbers)) {
+            foreach ($valid_numbers as $mobile) {
+                $result = $this->Admin_model->addUser($mobile);
+                if ($result) {
+                    $added_numbers[] = $mobile;
+                }
+            }
+        }
+
+        // Prepare response
+        $message = array(
+            'status' => 'success',
+            'message' => 'User addition process completed',
+            'summary' => array(
+                'total_submitted' => count($mobile_numbers),
+                'added' => count($added_numbers),
+                'already_exists' => count($existing_numbers),
+                'invalid' => count($invalid_numbers)
+            ),
+            'details' => array(
+                'added_numbers' => $added_numbers,
+                'existing_numbers' => $existing_numbers,
+                'invalid_numbers' => $invalid_numbers
+            )
+        );
+
+        echo json_encode($message);
+    }
 }

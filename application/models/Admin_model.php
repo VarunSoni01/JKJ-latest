@@ -114,4 +114,28 @@ class Admin_model extends CI_Model
 
         return $this->db->affected_rows() > 0;
     }
+
+    public function userExists($mobile_number)
+    {
+        $this->db->where('user_number', $mobile_number);
+        $query = $this->db->get('user');
+        return $query->num_rows() > 0;
+    }
+
+    public function addUser($mobile_number)
+    {
+        // Generate unique UID
+        $user_uid = uniqid('user_', true);
+
+        $data = array(
+            'user_uid' => $user_uid,
+            'user_number' => $mobile_number,
+            'user_status' => 'ACTIVE',
+            'user_planexpiry' => null,
+            'user_addedon' => date('Y-m-d H:i:s')
+        );
+
+        $this->db->insert('user', $data);
+        return $this->db->affected_rows() > 0;
+    }
 }

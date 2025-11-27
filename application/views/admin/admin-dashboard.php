@@ -348,7 +348,7 @@
         }
 
         #inputFieldAllotment {
-            height: 300px;
+            height: auto;
             /* Adjusts the height of the input field */
             align-items: start;
         }
@@ -826,14 +826,14 @@
                             <div class="form-group-allotment">
                                 <label for="inputFieldAllotment">Mobile Numbers</label>
                                 <textarea id="inputFieldAllotment" class="form-control-allotment" placeholder="9893xxxxxx"
-                                    style="max-width: 100%; width: 100%; height: 100px; resize: both; overflow: auto;"></textarea>
+                                    style="max-width: 100%; width: 100%; min-height: 100px; height: auto; max-height: 70vh; resize: vertical; overflow-y: auto; box-sizing: border-box;"></textarea>
                             </div>
-                            <div class="form-group-allotment">
+                            <div class="form-group-allotment" style="display: none;">
                                 <label for="dropdownAllotment">Campaigns</label>
                                 <select id="campaignNameSelect" class="form-control-allotment">
                                 </select>
                             </div>
-                            <div class="form-group-allotment">
+                            <div class="form-group-allotment" style="display: none;">
                                 <label for="dropdownAllotment">Operation</label>
                                 <select id="operationType" class="form-control-allotment">
                                     <option value="">Select Operation</option>
@@ -1272,65 +1272,6 @@
                 }
             }
 
-            // Function to delete a campaign
-            async function deleteCampaign(documentId, campaignName) {
-                document.getElementById("spinner-overlay").style.display = "flex";
-                if (confirm("Are you sure you want to delete?")) {
-                    try {
-                        document.getElementById("spinner-overlay").style.display = "flex";
-                        await firestore.collection(campaignName).doc(documentId).delete();
-
-                        // Delete campaign if it is empty
-                        const collectionRef = firestore.collection(campaignName);
-                        const snapshot = await collectionRef.get();
-                        if (snapshot.empty) {
-                            // Find and delete the document in "campaign-name" where the id field matches campaignName
-                            const campaignSnapshot = await firestore.collection("campaign-name").where("id", "==", campaignName).get();
-
-                            if (!campaignSnapshot.empty) {
-                                const batch = firestore.batch();
-                                campaignSnapshot.forEach((doc) => {
-                                    batch.delete(doc.ref);
-                                });
-                                await batch.commit();
-                                console.log(`Deleted campaign entry with id: ${campaignName}`);
-                            }
-                        }
-
-
-                        alert("Deletion Successfull!");
-                    } catch (error) {
-                        console.error("Error deleting campaign:", error);
-                        alert("Failed to delete campaign. Please try again.");
-                    } finally {
-                        document.getElementById("spinner-overlay").style.display = "none";
-                    }
-                }
-                window.location.reload();
-            }
-
-            // Function to toggle the status of a campaign
-            async function toggleStatus(documentId, currentStatus, campaignName) {
-                document.getElementById("spinner-overlay").style.display = "flex";
-                try {
-                    document.getElementById("spinner-overlay").style.display = "flex";
-                    const newStatus = currentStatus === "Active" ? "Inactive" : "Active";
-                    await firestore
-                        .collection(campaignName)
-                        .doc(documentId)
-                        .update({
-                            status: newStatus
-                        });
-                    alert("status updated successfully!");
-                } catch (error) {
-                    console.error("Error updating status:", error);
-                    alert("Failed to update status. Please try again.");
-                } finally {
-                    document.getElementById("spinner-overlay").style.display = "none";
-                }
-                window.location.reload();
-            }
-
             async function getUsers() {
                 document.getElementById("spinner-overlay").style.display = "flex";
 
@@ -1574,27 +1515,6 @@
                 }
             }
 
-            function getSelectedRows() {
-                const selectedRows = [];
-                document
-                    .querySelectorAll(".row-checkbox:checked")
-                    .forEach((checkbox) => {
-                        const row = checkbox.closest("tr");
-                        const documentId = row.getAttribute("data-id"); // Use a `data-id` attribute for the document ID
-                        const campaignName = row.getAttribute("data-name"); // Use a `data-id` attribute for the document ID
-                        // selectedRows.push(documentId);
-                        const selectedRow = {
-                            documentId: documentId,
-                            campaignName: campaignName,
-                        };
-
-                        // Push the object into the selectedRows array
-                        selectedRows.push(selectedRow);
-                    });
-                console.log(selectedRows);
-                return selectedRows;
-            }
-
             function getUserSelectedRows() {
                 const selectedRows = [];
                 document
@@ -1616,75 +1536,6 @@
                 return selectedRows;
             }
 
-            async function deleteSelectedRowsBK() {
-                const selectedRows = getSelectedRows(); // Retrieve selected row document IDs
-                console.log(selectedRows);
-
-                if (selectedRows.length === 0) {
-                    alert("No rows selected.");
-                    return;
-                }
-
-                if (confirm("Are you sure you want to delete the selected rows?")) {
-                    document.getElementById("spinner-overlay").style.display = "flex";
-                    try {
-                        const firestoreBatch = firestore.batch();
-                        const campaignCheckMap = new Map(); // Track campaigns to check if empty
-
-                        // Delete selected documents
-                        selectedRows.forEach((row) => {
-                            const docRef = firestore.collection(row.campaignName).doc(row.documentId);
-                            firestoreBatch.delete(docRef);
-
-                            // Track campaign names for empty check
-                            if (!campaignCheckMap.has(row.campaignName)) {
-                                campaignCheckMap.set(row.campaignName, firestore.collection(row.campaignName));
-                            }
-                        });
-
-                        // Commit batch delete
-                        await firestoreBatch.commit();
-                        console.log("Documents deleted successfully");
-
-                        // Check if campaign collections are empty
-                        for (const [campaignName, collectionRef] of campaignCheckMap) {
-                            const snapshot = await collectionRef.get();
-                            if (snapshot.empty) {
-                                // Find and delete the document in "campaign-name" where the id field matches campaignName
-                                const campaignSnapshot = await firestore.collection("campaign-name").where("id", "==", campaignName).get();
-
-                                if (!campaignSnapshot.empty) {
-                                    const batch = firestore.batch();
-                                    campaignSnapshot.forEach((doc) => {
-                                        batch.delete(doc.ref);
-                                    });
-                                    await batch.commit();
-                                    console.log(`Deleted campaign entry with id: ${campaignName}`);
-                                }
-                            }
-                        }
-
-                        alert("Selected campaigns deleted successfully!");
-
-                        // Remove deleted rows from DOM
-                        selectedRows.forEach((row) => {
-                            const rowElement = document.getElementById(`row-${row.documentId}`);
-                            if (rowElement) {
-                                rowElement.remove();
-                            }
-                        });
-
-                        // Refresh the page
-                        window.location.reload();
-                    } catch (error) {
-                        console.error("Error deleting campaigns:", error);
-                        alert("Failed to delete some or all campaigns. Please try again.");
-                    } finally {
-                        document.getElementById("spinner-overlay").style.display = "none";
-                    }
-                }
-            }
-
             async function deleteUserSelectedRows() {
                 const selectedRows = getUserSelectedRows(); // Retrieve selected row document IDs
                 console.log(selectedRows);
@@ -1693,78 +1544,63 @@
                     return;
                 }
 
-                if (confirm("Are you sure you want to delete the selected rows?")) {
-                    document.getElementById("spinner-overlay").style.display = "flex";
-                    try {
-                        const deletePromises = selectedRows.map((row) =>
-                            firestore
-                            .collection(row.campaignName)
-                            .doc(row.documentId)
-                            .delete()
-                        );
-
-                        // Wait for all delete operations to complete
-                        await Promise.all(deletePromises);
-
-                        alert("Selected users deleted successfully!");
-                        // Optionally, remove rows from DOM instead of reloading
-                        selectedRows.forEach((row) => {
-                            const rowElement = document.getElementById(
-                                `row-${row.documentId}`
-                            );
-                            if (rowElement) {
-                                rowElement.remove();
-                            }
-                        });
-
-                        // Refresh the page
-                        window.location.reload();
-                    } catch (error) {
-                        console.error("Error deleting campaigns:", error);
-                        alert("Failed to delete some or all campaigns. Please try again.");
-                    } finally {
-                        document.getElementById("spinner-overlay").style.display = "none";
-                    }
+                if (!confirm("Are you sure you want to delete the selected users?")) {
+                    return;
                 }
-            }
 
-
-            async function updateCampaignNameSelection() {
-                const campaigns = [];
                 document.getElementById("spinner-overlay").style.display = "flex";
+
                 try {
-                    // Fetch all campaign names from the 'campaign-name' collection
-                    const campaignNameRef = firestore.collection("campaign-name");
-                    const campaignNameSnapshot = await campaignNameRef.get();
+                    let successCount = 0;
+                    let failCount = 0;
 
-                    // Get the select element
-                    const campaignSelect = document.getElementById("campaignNameSelect");
+                    // Delete each user via API
+                    for (const row of selectedRows) {
+                        try {
+                            const response = await fetch(`<?php echo base_url('admin/api/delete-user/'); ?>${row.documentId}`, {
+                                method: "POST",
+                                headers: {
+                                    "Content-Type": "application/json"
+                                }
+                            });
 
-                    // Clear existing options
-                    campaignSelect.innerHTML = '';
+                            if (!response.ok) {
+                                throw new Error("Failed to delete user");
+                            }
 
-                    const campaignNames = campaignNameSnapshot.docs.map(
-                        (doc) => doc.data().name
-                    );
-                    var i = 1;
+                            const result = await response.json();
 
-                    const optionBlank = document.createElement("option");
-                    optionBlank.value = "";
-                    optionBlank.text = "Select campaign";
-                    campaignSelect.appendChild(optionBlank);
-                    // Fetch all data from each campaign collection
-                    for (const campaignName of campaignNames) {
-                        console.log(campaignName)
-                        const option = document.createElement("option");
-                        option.value = campaignName;
-                        option.text = campaignName;
-                        campaignSelect.appendChild(option);
+                            if (result.status === 'success') {
+                                successCount++;
+                            } else {
+                                failCount++;
+                                console.error(`Failed to delete user ${row.documentId}:`, result.message);
+                            }
+                        } catch (error) {
+                            failCount++;
+                            console.error(`Error deleting user ${row.documentId}:`, error);
+                        }
                     }
-                } catch (e) {
 
+                    // Show result message
+                    if (failCount === 0) {
+                        alert(`Successfully deleted ${successCount} user(s)!`);
+                    } else {
+                        alert(`Deleted ${successCount} user(s). Failed to delete ${failCount} user(s).`);
+                    }
+
+                    // Reload users list
+                    getUsers();
+
+                } catch (error) {
+                    console.error("Error deleting users:", error);
+                    alert("Failed to delete users. Please try again.");
+                } finally {
+                    document.getElementById("spinner-overlay").style.display = "none";
                 }
-                document.getElementById("spinner-overlay").style.display = "none";
             }
+        </script>
+        <script>
             // Get the query string part of the URL
             const queryString = window.location.search;
 
@@ -1823,7 +1659,6 @@
                 document.querySelector(".page-name").textContent = "Allot Campaigns";
 
                 console.log("Here");
-                updateCampaignNameSelection();
                 updateUserNumbers();
                 document.getElementById("inputFieldAllotment").value = usersArray.join("\n");
             } else {
@@ -1844,118 +1679,126 @@
 
                 // Get the form values
                 const mobileNumbers = document.getElementById('inputFieldAllotment').value.trim();
-                const campaignName = document.getElementById('campaignNameSelect').value;
-                const operationType = document.getElementById('operationType').value;
-                const mobileNumbersArray = mobileNumbers ? mobileNumbers.split('\n') : [];
-                const validMobileNumbers = mobileNumbersArray.filter(num => /^[0-9]{10}$/.test(num));
-                const invalidMobileNumbers = mobileNumbersArray.filter(num => !/^[0-9]{10}$/.test(num));
+                const mobileNumbersArray = mobileNumbers ? mobileNumbers.split('\n').map(num => num.trim()).filter(num => num !== '') : [];
 
-                console.log(validMobileNumbers);
-                if (validMobileNumbers.length === 0 || invalidMobileNumbers.length > 0) {
-                    alert('Please enter valid mobile numbers');
-                    return;
-                } else if (!campaignName || campaignName === '') {
-                    alert('Please select a valid campaign.');
-                    return;
-                } else if (!operationType || operationType === '') {
-                    alert('Please select a valid operation type.');
+                if (mobileNumbersArray.length === 0) {
+                    alert('Please enter mobile numbers');
                     return;
                 }
 
-                // Log the values (or perform other actions)
-                // console.log('Mobile Numbers:', mobileNumbers);
-                // console.log('Selected Campaign:', campaignName);
-                // console.log('Operation Type:', operationType);
-
-                updateCampaigns(mobileNumbersArray, campaignName, operationType);
+                // Add new users
+                addNewUsers(mobileNumbersArray);
 
                 // You can now use these values to perform further actions, such as sending them to a server
             });
 
-            // Assuming you have initialized Firebase and have access to the Firestore instance (db)
-            async function updateCampaigns(mobileNumbersArray, campaignName, operationType) {
-                document.getElementById("spinner-overlay").style.display = "flex";
-                const operationMessage = "Operation completed successfully";
-                for (const mobileNumber of mobileNumbersArray) {
-                    const userDocRef = firestore.collection("users").doc(mobileNumber);
-
-                    try {
-                        const userDoc = await userDocRef.get();
-                        if (!userDoc.exists) {
-                            if (operationType === 'add') {
-                                const user_id = Math.random().toString(36).substring(2, 15);
-                                const registration_date = firebase.firestore.FieldValue.serverTimestamp();
-                                const last_update = firebase.firestore.FieldValue.serverTimestamp();
-
-                                // Add the user to Firestore
-                                await userDocRef.set({
-                                    MobileNumber: mobileNumber,
-                                    user_id: user_id,
-                                    status: "active",
-                                    registration_date: registration_date,
-                                    last_update: last_update,
-                                    campaigns: [campaignName] // Add campaign directly while registering
-                                });
-                            }
-                            // console.log(`No document found for mobile number: ${mobileNumber}`);
-                            continue;
-                        }
-
-                        const campaigns = userDoc.data().campaigns || [];
-
-                        if (operationType === 'add') {
-                            // Add the campaign if it's not already in the array
-                            if (!campaigns.includes(campaignName)) {
-                                await userDocRef.update({
-                                    campaigns: firebase.firestore.FieldValue.arrayUnion(campaignName)
-                                });
-                                // console.log(`Campaign added for mobile number: ${mobileNumber}`);
-                            } else {
-                                // console.log(`Campaign already exists for mobile number: ${mobileNumber}`);
-                            }
-                        } else if (operationType === 'remove') {
-                            // Remove the campaign if it exists in the array
-                            if (campaigns.includes(campaignName)) {
-                                await userDocRef.update({
-                                    campaigns: firebase.firestore.FieldValue.arrayRemove(campaignName)
-                                });
-                                // console.log(`Campaign removed for mobile number: ${mobileNumber}`);
-                            } else {
-                                // console.log(`Campaign does not exist for mobile number: ${mobileNumber}`);
-                            }
-                        }
-                    } catch (error) {
-                        // console.error(`Error updating document for mobile number: ${mobileNumber}`, error);
-                    }
+            // Function to add new users via API
+            async function addNewUsers(mobileNumbersArray) {
+                if (!mobileNumbersArray || mobileNumbersArray.length === 0) {
+                    alert('No mobile numbers to add');
+                    return;
                 }
-                alert(operationMessage);
-                window.location.reload();
-            }
 
-            async function updateUserNumbers() {
+                document.getElementById("spinner-overlay").style.display = "flex";
 
                 try {
-                    // Reference Firestore collection
-                    const usersCollection = firestore.collection("users");
+                    const response = await fetch("<?php echo base_url('admin/api/add-users'); ?>", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/x-www-form-urlencoded"
+                        },
+                        body: `mobile_numbers=${encodeURIComponent(JSON.stringify(mobileNumbersArray))}`
+                    });
 
-                    // Fetch documents from the collection
-                    // const snapshot = await usersCollection.get();
-                    const snapshot = await usersCollection.orderBy("registration_date", "asc").get();
+                    if (!response.ok) {
+                        throw new Error("Failed to add users");
+                    }
 
-                    if (!snapshot.empty) {
-                        let i = 1;
-                        snapshot.forEach((doc) => {
-                            const user = doc.data();
-                            usersArray.push(user.MobileNumber);
-                            // console.log(user.MobileNumber);
+                    const result = await response.json();
+
+                    if (result.status === 'success') {
+                        const summary = result.summary;
+                        let message = `User Addition Complete:\n\n`;
+                        message += `Total Submitted: ${summary.total_submitted}\n`;
+                        message += `Successfully Added: ${summary.added}\n`;
+                        message += `Already Exists: ${summary.already_exists}\n`;
+                        message += `Invalid Numbers: ${summary.invalid}\n`;
+
+                        alert(message);
+
+                        // Reload the page to refresh user list
+                        window.location.reload();
+                    } else {
+                        alert("Error: " + result.message);
+                    }
+
+                } catch (error) {
+                    console.error("Error adding users:", error);
+                    alert("Failed to add users. Please try again.");
+                } finally {
+                    document.getElementById("spinner-overlay").style.display = "none";
+                }
+            }
+
+            // Auto-resize textarea based on content
+            function autoResizeTextarea(textarea) {
+                textarea.style.height = 'auto';
+                textarea.style.height = Math.min(textarea.scrollHeight, window.innerHeight * 0.7) + 'px';
+            }
+
+            // Add event listener to textarea for auto-resize
+            document.addEventListener('DOMContentLoaded', function() {
+                const textarea = document.getElementById('inputFieldAllotment');
+                if (textarea) {
+                    textarea.addEventListener('input', function() {
+                        autoResizeTextarea(this);
+                    });
+                }
+            });
+
+            async function updateUserNumbers() {
+                try {
+                    // Clear existing usersArray
+                    usersArray = [];
+
+                    // Fetch users from API
+                    const response = await fetch("<?php echo base_url('admin/api/get-users'); ?>", {
+                        method: "GET",
+                        headers: {
+                            "Content-Type": "application/json"
+                        }
+                    });
+
+                    if (!response.ok) {
+                        throw new Error("Failed to fetch users");
+                    }
+
+                    const result = await response.json();
+
+                    if (result.status === 'error') {
+                        console.error("Error fetching users:", result.message);
+                        return;
+                    }
+
+                    const users = result.users;
+
+                    if (users && users.length > 0) {
+                        users.forEach((user) => {
+                            if (user.mobile_number) {
+                                usersArray.push(user.mobile_number);
+                            }
                         });
+
                         if (usersArray.length > 0) {
-                            document.getElementById("inputFieldAllotment").value = usersArray.join("\n");
+                            const textarea = document.getElementById("inputFieldAllotment");
+                            textarea.value = usersArray.join("\n");
+                            // Auto-resize after setting value
+                            autoResizeTextarea(textarea);
                         }
                     }
 
-                } catch (e) {
-
+                } catch (error) {
+                    console.error("Error updating user numbers:", error);
                 }
             }
 
