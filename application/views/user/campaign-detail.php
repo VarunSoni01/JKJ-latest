@@ -6,10 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Image Gallery</title>
 
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
-
     <link rel="icon" type="image/png" href="<?php echo base_url('assets/images/jkj-logo.png'); ?>" />
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
@@ -75,23 +71,6 @@
 <script src=" <?php echo base_url('assets/js/common-js.js'); ?>"></script>
 
 <script>
-    // Firebase configuration and initialization
-    const firebaseConfig = {
-        apiKey: "AIzaSyCqbFW9VUAXKhrLdtqSXhpYFzInCASkrXA",
-        authDomain: "onon-4b94c.firebaseapp.com",
-        databaseURL: "https://onon-4b94c-default-rtdb.firebaseio.com",
-        projectId: "onon-4b94c",
-        storageBucket: "onon-4b94c.appspot.com",
-        messagingSenderId: "737439084552",
-        appId: "1:737439084552:web:3d94bedc3d8526b58d61bd",
-        measurementId: "G-QD3GM558ZM",
-    };
-
-
-    // Initialize Firebase
-    firebase.initializeApp(firebaseConfig);
-    const firestore = firebase.firestore();
-
     // Fetch campaign images sorted by position
     async function fetchCampaigns() {
         const spinner = document.getElementById("spinner");
