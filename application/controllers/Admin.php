@@ -64,7 +64,6 @@ class Admin extends CI_Controller
                     'expire' => 30 * 24 * 60 * 60, // 30 days
                     'secure' => FALSE
                 );
-                $this->input->set_cookie($cookie);
             }
 
             $this->session->set_flashdata('success', 'Login successful! Welcome back, Dr. Manoj.');
@@ -99,5 +98,166 @@ class Admin extends CI_Controller
         }
 
         $this->load->view('admin/admin-dashboard');
+    }
+
+    public function addCampaign()
+    {
+        // Check if logged in
+        if (!$this->session->userdata('admin_logged_in')) {
+            $message = array(
+                'status' => 'error',
+                'error' => 'unauthorized',
+                'message' => 'Unauthorized access. Please login as admin.'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Validate campaign name
+        $campaignName = $this->input->post('campaign_name', TRUE);
+        if (empty($campaignName)) {
+            $message = array(
+                'status' => 'error',
+                'message' => 'Campaign name is required'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // campaign name without spaces 
+        $campaignNameWithoutSpaces = str_replace(' ', '_', $campaignName);
+
+        // Prepare campaign data
+        $campaign_data = array(
+            'campaign_uid' => uniqid('cmp_'),
+            'campaign_name' => $campaignName,
+            'campaign_addedon' => date('Y-m-d H:i:s'),
+            'campaign_addedby' => 'ADMIN'
+
+        );
+
+        // Insert campaign into database
+        $campaignData = $this->Admin_model->insertCampaign($campaign_data);
+        $campaignUid = $campaignData['campaign_uid'];
+        $campaign_id = $campaignData['campaign_id'];
+
+        if (!$campaignUid) {
+            $message = array(
+                'status' => 'error',
+                'message' => 'Failed to create campaign'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Handle image uploads if present
+        if (!empty($_FILES['campaign_images']['name'][0])) {
+            // Create directory for campaign images
+            $upload_path = './uploads/campaigns/' . $campaignUid . '/';
+            if (!is_dir($upload_path)) {
+                mkdir($upload_path, 0755, true);
+            }
+
+            // Configure upload
+            $this->load->library('upload');
+            $files = $_FILES['campaign_images'];
+            $uploaded_images = array();
+
+            $thumbnailPath = '';
+            echo "<pre>";
+            // Loop through each file
+            for ($i = 0; $i < count($files['name']); $i++) {
+                if (!empty($files['name'][$i])) {
+                    print_r("<br>");
+                    print_r($i);
+                    echo "\n";
+                    print_r($files['name'][$i]);
+                    $_FILES['image']['name'] = $files['name'][$i];
+                    $_FILES['image']['type'] = $files['type'][$i];
+                    $_FILES['image']['tmp_name'] = $files['tmp_name'][$i];
+                    $_FILES['image']['error'] = $files['error'][$i];
+                    $_FILES['image']['size'] = $files['size'][$i];
+
+                    $config['upload_path'] = $upload_path;
+                    // $config['allowed_types'] = 'jpg|jpeg|png|gif'; //all types should allowed
+                    // $config['allowed_types'] = 'jpg|jpeg|png|gif'; // --- IGNORE ---
+                    // allow all file types
+                    $config['allowed_types'] = '*';
+                    // $config['max_size'] = 5120; // 5MB
+                    $config['encrypt_name'] = TRUE;
+
+                    $this->upload->initialize($config);
+
+                    if ($this->upload->do_upload('image')) {
+                        $upload_data = $this->upload->data();
+                        $uploaded_images[] = array(
+                            'campaign_image_uid' => uniqid('cimg_'),
+                            'campaign_idcampaign' => $campaign_id,
+                            'campaign_image_url' => 'uploads/campaigns/' . $campaignUid . '/' . $upload_data['file_name'],
+                            'campaign_image_addedon' => date('Y-m-d H:i:s'),
+                            'campaign_image_position' => $i + 1,
+                            'campaign_image_status' => 'ACTIVE',
+                        );
+
+                        if (empty($thumbnailPath)) {
+                            // first image is thumbnail
+                            $thumbnailPath = 'uploads/campaigns/' . $campaignUid . '/' . $upload_data['file_name'];
+                        }
+                    } else {
+                        // print_r("\nFailed: ");
+                        // print_r($files['name'][$i]);
+                        // echo "\n";
+                        // print_r($this->upload->display_errors());
+                        // echo "\n";
+                    }
+                }
+            }
+
+            // Save image records to database if any uploaded
+            if (!empty($uploaded_images)) {
+                $this->Admin_model->insertCampaignImages($uploaded_images);
+            }
+
+            if (!empty($thumbnailPath)) {
+                // update campaign thumbnail
+                $this->db->where('idcampaign', $campaign_id);
+                $this->db->update('campaigns', array('campaign_thumbnail' => $thumbnailPath, 'campaign_modifiedon' => date('Y-m-d H:i:s'), 'campaign_modifiedby' => 'ADMIN'));
+            }
+        }
+
+        // return api response
+        $message = array(
+            'status' => 'success',
+            'message' => 'Campaign created successfully',
+            'campaign_uid' => $campaignUid
+        );
+
+        echo json_encode($message);
+        return;
+    }
+
+    public function getCampaigns()
+    {
+        // Check if logged in
+        if (!$this->session->userdata('admin_logged_in')) {
+            $message = array(
+                'status' => 'error',
+                'error' => 'unauthorized',
+                'message' => 'Unauthorized access. Please login as admin.'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        // Fetch campaigns from database
+        $this->load->model('Admin_model');
+        $campaigns = $this->Admin_model->get_all_campaigns();
+
+        $message = array(
+            'status' => 'success',
+            'campaigns' => $campaigns
+        );
+
+        echo json_encode($message);
     }
 }

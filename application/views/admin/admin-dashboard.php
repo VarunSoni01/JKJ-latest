@@ -801,7 +801,7 @@
                             <div class="form-group">
                                 <label for="fileUpload">Upload Photos</label>
                                 <div class="file-upload" id="fileUpload">
-                                    <input type="file" id="files" name="files" accept="image/*" multiple />
+                                    <input type="file" id="files" name="files" accept="image/png, image/jpeg, image/jpg" multiple />
                                     <p>Upload a File</p>
                                     <p class="subtext">Drag and drop files here</p>
                                     <div id="selectedFiles" style="display: flex; flex-direction: column"></div>
@@ -809,7 +809,7 @@
                                 </div>
                             </div>
 
-                            <div class="form-group-allotment  switch-container">
+                            <div class="form-group-allotment  switch-container" style="display: none;">
                                 <label for="defaultSwitch">Default</label>
                                 <label class="switch">
                                     <input type="checkbox" id="defaultSwitch">
@@ -985,8 +985,19 @@
                         return;
                     }
 
+                    // try {
+                    //     await storeFilesInStorage(campaignName, files);
+                    // } catch (error) {
+                    //     console.error("Error:", error);
+                    // } finally {
+                    //     // Hide the spinner after operations are complete
+                    //     document.getElementById("spinner-overlay").style.display = "none";
+                    //     document.location.reload();
+                    // }
+
+
                     try {
-                        await storeFilesInStorage(campaignName, files);
+                        await saveCampaign(campaignName, files);
                     } catch (error) {
                         console.error("Error:", error);
                     } finally {
@@ -996,90 +1007,32 @@
                     }
                 });
 
-            async function storeFileInFireStore(campaignName, fileUrls) {
-                console.log(fileUrls);
-                // Create a collection in Firestore with the campaign name
-                const campaignImagesRef = firestore.collection(campaignName);
+            // function to call fetch api and send files and campaign name to api endpoint
+            async function saveCampaign(campaignName, files) {
+                const formData = new FormData();
+                formData.append("campaign_name", campaignName);
 
-                const querySnapshot = await campaignImagesRef.get();
-                querySnapshot.forEach(async (doc) => {
-                    await doc.ref.delete();
-                });
-                // Add each file URL to the collection
-                for (let i = 0; i < fileUrls.length; i++) {
-                    await campaignImagesRef.add({
-                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                        fileName: fileUrls[i].fileName,
-                        fileUrl: fileUrls[i].fileUrl,
-                        name: campaignName,
-                        position: fileUrls[i].position,
-                        status: fileUrls[i].status,
-                    });
-                    console.log("done");
-                }
-            }
-
-            async function storeFilesInStorage(campaignName, files) {
-                // Create a folder in Firebase Storage
-                const storageRef = storage.ref(`campaigns/${campaignName}`);
-                // Array to store file URLs
-                const fileUrls = [];
-
-                // Upload each file and get the download URL
                 for (let i = 0; i < files.length; i++) {
-                    const file = files[i];
-                    const fileRef = storageRef.child(file.name);
-                    try {
-                        const snapshot = await fileRef.put(file);
-                        const downloadURL = await snapshot.ref.getDownloadURL();
-                        fileUrls.push({
-                            fileName: file.name,
-                            fileUrl: downloadURL,
-                            position: i + 1,
-                            status: "active",
-                        });
-                    } catch (error) {
-                        console.error("Error uploading file:", error);
-                        alert("Failed to upload some files. Please try again.");
-                        return;
-                    }
+                    formData.append("campaign_images[]", files[i]);
                 }
 
-                await storeFileInFireStore(campaignName, fileUrls);
-                await checkCampaign(campaignName, fileUrls[0]['fileUrl']);
-
-                alert("Successfully updated the campaign");
-                window.location.reload();
-
-                return fileUrls;
-            }
-
-            async function checkCampaign(campaignName, thumbnailUrl) {
-                // console.log(thumbnailUrl);
-                const db = firebase.firestore();
-
-                // Check if the campaign name exists in Firestore
-                const campaignNameRef = db.collection("campaign-name");
-                const querySnapshot = await campaignNameRef
-                    .where("name", "==", campaignName)
-                    .get();
-
-                if (!querySnapshot.empty) {
-                    const campaignDoc = querySnapshot.docs[0]; // Assuming there's only one document with this name
-                    await campaignDoc.ref.update({
-                        thumbnail: thumbnailUrl
-                    });
-                    // alert("Campaign Name already exists. Please choose a different name.");
-                    return;
-                }
-
-                // Add a new document to the "campaign-name" collection
-                await campaignNameRef.add({
-                    name: campaignName,
-                    id: campaignName,
-                    thumbnail: thumbnailUrl
+                const response = await fetch("<?php echo base_url('admin/api/add-campaign'); ?>", {
+                    method: "POST",
+                    body: formData,
                 });
-                return;
+
+                if (!response.ok) {
+                    throw new Error("Network response was not ok");
+                }
+
+                const result = await response.json();
+                console.log("Success:", result);
+                if (result.status === 'success') {
+                    alert("Campaign added successfully.");
+                    document.location.reload();
+                } else {
+                    alert("Error adding campaign: " + result.message);
+                }
             }
 
             // Fetch and display campaigns
