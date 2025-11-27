@@ -19,6 +19,22 @@ class User extends CI_Controller
         $this->load->view('user/campaigns');
     }
 
+    public function getCampaigns()
+    {
+        // Get all active campaigns
+        $this->db->select('campaign_uid as campaign_id, campaign_name, campaign_thumbnail');
+        $this->db->order_by('campaign_addedon', 'DESC');
+        $campaigns = $this->db->get('campaigns')->result_array();
+
+        $response = array(
+            'status' => 'success',
+            'campaigns' => $campaigns
+        );
+
+        header('Content-Type: application/json');
+        echo json_encode($response);
+    }
+
     public function showCampaign($campaignName)
     {
         if (empty($campaignName)) {

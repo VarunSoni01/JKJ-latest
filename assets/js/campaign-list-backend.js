@@ -89,85 +89,52 @@ function setCookie(name, value, days) {
 
 async function fetchCampaigns() {
     console.log("Fetching campaigns...");
+
+    const campaignsContainer = document.getElementById('campaignsContainer');
+    campaignsContainer.innerHTML = `
+        <div class="loader-container">
+            <div class="spinner"></div>
+            <p>Loading campaigns...</p>
+        </div>
+    `;
+
     try {
-        // Retrieve the mobile number from the cookie
-        // const mobileNumber = getCookie('mobileNumber');
-        // if (!mobileNumber) {
-        //     window.location = "";
-        //     return;
-        // }
-
-        // // Fetch user data
-        // const userDocRef = db.collection("users").doc(mobileNumber);
-        // const userDoc = await userDocRef.get();
-
-        // if (!userDoc.exists) {
-        //     alert(`No document found for mobile number: ${mobileNumber}`);
-        //     return;
-        // }
-
-        // const userData = userDoc.data();
-        // const userCampaigns = userData.campaigns || [];
-
-        // // Fetch default campaign names
-        // const defaultCollectionRef = db.collection("Default");
-        // const querySnapshot = await defaultCollectionRef.get();
-
-        // const defaultNames = [];
-        // querySnapshot.forEach((doc) => {
-        //     const name = doc.data().name;
-        //     if (name) defaultNames.push(name);
-        // });
-
-        // fetch all campaigns for testing
-        const userCampaigns = [];
-        const defaultNames = [];
-
-        const campaignsRef = db.collection("campaign-name");
-        const querySnapshot = await campaignsRef.get();
-
-        querySnapshot.forEach((doc) => {
-            const name = doc.data().name;
-            if (name) defaultNames.push(name);
+        // Fetch campaigns from API
+        const response = await fetch(baseUrl + 'api/get-campaigns', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
         });
 
+        if (!response.ok) {
+            throw new Error('Failed to fetch campaigns');
+        }
 
+        const result = await response.json();
 
-        // Combine user-specific and default campaigns
-        const allCampaigns = [...new Set([...userCampaigns, ...defaultNames])]; // remove duplicates
-
-        if (allCampaigns.length === 0) {
-            alert('No campaigns found for this user.');
+        if (result.status === 'error') {
+            console.error('Error fetching campaigns:', result.message);
+            campaignsContainer.innerHTML = '<p style="text-align:center; color:red;">Error loading campaigns.</p>';
             return;
         }
 
-        // Fetch campaign details from "campaign-name" collection
-        const campaignNameRef = db.collection("campaign-name");
-        const campaignNameSnapshot = await campaignNameRef
-            .where('name', 'in', allCampaigns)
-            .get();
+        const campaigns = result.campaigns;
+        console.log("Campaigns:", campaigns);
 
-        const campaignsContainer = document.getElementById('campaignsContainer');
-        // campaignsContainer.innerHTML = ''; // Clear previous content
-        campaignsContainer.innerHTML = `
-            <div class="loader-container">
-                <div class="spinner"></div>
-                <p>Loading campaigns...</p>
-            </div>
-        `;
+        // Clear loader
+        campaignsContainer.innerHTML = '';
 
-        if (campaignNameSnapshot.empty) {
+        if (!campaigns || campaigns.length === 0) {
             campaignsContainer.innerHTML = '<p style="text-align:center;">No campaigns found.</p>';
             return;
-        } else {
-            // Once campaigns are fetched, replace loader
-            campaignsContainer.innerHTML = ''; // Clear loader before appending campaigns
         }
 
-        campaignNameSnapshot.forEach(doc => {
-            const campaignData = doc.data();
-            const campaignName = campaignData.name || "Unnamed Campaign";
-            const campaignThumbnail = campaignData.thumbnail || baseUrl + "assets/images/default-thumbnail.png";
+        campaigns.forEach(campaign => {
+            const campaignName = campaign.campaign_name || "Unnamed Campaign";
+            const campaignThumbnail = campaign.campaign_thumbnail
+                ? baseUrl + campaign.campaign_thumbnail
+                : baseUrl + "assets/images/jkj-logo.png";
 
             // Create container for each campaign
             const campaignContainer = document.createElement('div');
@@ -175,10 +142,9 @@ async function fetchCampaigns() {
 
             // Campaign image
             const campaignImage = document.createElement('img');
-            // campaignImage.src = campaignThumbnail;
             campaignImage.alt = campaignName;
             campaignImage.className = "thumbnail";
-            campaignImage.src = baseUrl + "assets/images/image-loading-placeholder.png"; // Small placeholder image
+            campaignImage.src = baseUrl + "assets/images/image-loading-placeholder.png"; // Placeholder
             campaignImage.setAttribute('loading', 'lazy'); // Lazy loading
 
             // Start loading actual image
@@ -192,6 +158,7 @@ async function fetchCampaigns() {
             console.log("Image URL:", campaignThumbnail);
             actualImage.onerror = () => {
                 console.error("Error loading image for campaign:", campaignName);
+                campaignImage.src = baseUrl + "assets/images/jkj-logo.png";
             };
 
             // Campaign details section
@@ -211,15 +178,12 @@ async function fetchCampaigns() {
 
             // Click handler
             campaignContainer.addEventListener('click', function () {
-                // console.log("Clicked:", campaignName);
-                // window.location = `/user/image-content.html?campaign=${encodeURIComponent(campaignName)}`;
                 window.location = baseUrl + `campaign/${encodeURIComponent(campaignName)}`;
             });
         });
 
     } catch (error) {
         console.error("Error fetching campaigns:", error);
-        const campaignsContainer = document.getElementById('campaignsContainer');
         campaignsContainer.innerHTML = '<p style="text-align:center; color:red;">Error loading campaigns.</p>';
     }
 }

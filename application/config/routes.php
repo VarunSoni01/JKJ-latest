@@ -58,6 +58,7 @@ $route['translate_uri_dashes'] = FALSE;
 $route['campaigns'] = 'User/showCampaignsList';
 $route['campaign/(:any)'] = 'User/showCampaign/$1';
 $route['user-authorised'] = 'User/userAuthorised';
+$route['api/get-campaigns'] = 'User/getCampaigns';
 
 $route['admin'] = 'Admin/index';
 $route['admin/dashboard'] = 'Admin/dashboard';
