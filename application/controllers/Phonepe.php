@@ -154,7 +154,8 @@ class Phonepe extends CI_Controller
 
                 // Prepare data for payment result view
                 $amount = isset($orderData['amount']) ? $orderData['amount'] : null;
-                $amount = $amount ? ($amount >= 1000 ? $amount / 100 : $amount) : null; // Convert paise to rupees if needed
+                $amount = $amount ? ($amount/100) : 0;
+//                $amount = $amount ? ($amount >= 1000 ? $amount / 100 : $amount) : null; // Convert paise to rupees if needed
                 $viewData = array(
                     'merchantOrderId' => $txnid,
                     'amount' => $amount,

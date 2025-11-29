@@ -36,6 +36,10 @@
             z-index: 0;
             overflow: hidden;
         }
+        
+        .brand-sub{
+            display: none;
+        }
 
         .circle {
             position: absolute;

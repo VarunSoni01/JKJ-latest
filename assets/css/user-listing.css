@@ -7,7 +7,11 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 25px;
-    padding: 40px 5%;
+    padding: 10px 0;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
 }
 
 .campaign-container {
@@ -34,6 +38,8 @@
     /* or left, top left, etc. */
     background-color: #f8f8f8;
     padding: 20px;
+    min-width: 0;
+    max-width: 100%;
 }
 
 

@@ -36,7 +36,7 @@
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
-            opacity: 0.5;
+            opacity: 0.3;
             z-index: -1;
             pointer-events: none;
         }
@@ -63,6 +63,10 @@
             gap: 20px;
             margin-bottom: 26px
         }
+        
+        .brand-sub{
+            display: none;
+        }
 
         .hero .left h1 {
             margin: 0;
@@ -88,7 +92,7 @@
             justify-content: space-between;
             gap: 16px;
             padding: 12px 20px;
-            margin: 18px auto 28px;
+            margin: 28px auto;
             border-radius: 12px;
             max-width: 1100px;
             background: #fff;
@@ -550,7 +554,10 @@
                     } else {
                         if (data.success && data.redirectUrl) {
                             showToast('Redirecting to PhonePe...');
-                            window.location.href = data.redirectUrl;
+                            //window.location.href = data.redirectUrl;
+                            
+                            const proxyRedirectUrl = 'https://parinayparichay.jeevankajal.org/phonepe-redirect.html?url=' + encodeURIComponent(data.redirectUrl);
+window.location.href = proxyRedirectUrl;
                             return;
                         }
                         modalResult.style.display = 'block';

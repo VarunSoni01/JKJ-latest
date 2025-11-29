@@ -139,6 +139,19 @@ class User extends CI_Controller
     public function showPlans()
     {
         $plans = array(
+            // Testing Plan
+            array(
+                'id' => 'testing_plan',
+                'name' => 'Basic test plan',
+                'price' => '1',
+                'currency' => 'INR',
+                'features' => array(
+                    'Complete digital ePaper access',
+                    'All content included',
+                    '1 year subscription',
+                    'Email support'
+                )
+            ),
             // Rural Women Plan
             array(
                 'id' => 'plan_rural_women',

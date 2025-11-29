@@ -75,10 +75,16 @@ $query_builder = TRUE;
 
 $db['default'] = array(
 	'dsn'	=> '',
+
 	'hostname' => 'localhost',
+	'username' => 'jeevanta_jkj_user',
+	'password' => 'Jeevan!!0109',
+	'database' => 'jeevanta_jeevankajal',
+
 	'username' => 'root',
 	'password' => '',
 	'database' => 'jeevankajal',
+
 	'dbdriver' => 'mysqli',
 	'dbprefix' => '',
 	'pconnect' => FALSE,

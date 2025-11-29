@@ -31,10 +31,6 @@ class Phonepe_model extends CI_Model
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
         $this->db->query($schema);
 
-        // Add any new columns if table pre-existed (MySQL 8 supports IF NOT EXISTS)
-        $this->db->query("ALTER TABLE `" . $this->table . "` ADD COLUMN IF NOT EXISTS `phonepe_txn_id` VARCHAR(128) DEFAULT NULL");
-        $this->db->query("ALTER TABLE `" . $this->table . "` ADD COLUMN IF NOT EXISTS `instrument_url` TEXT DEFAULT NULL");
-        $this->db->query("ALTER TABLE `" . $this->table . "` ADD COLUMN IF NOT EXISTS `user_number` VARCHAR(20) DEFAULT NULL");
     }
 
     public function insert_transaction($merchantOrderId, $amount, $payload = array(), $phonepeTxnId = null, $instrumentUrl = null, $userNumber = null)
