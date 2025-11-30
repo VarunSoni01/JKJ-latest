@@ -58,9 +58,10 @@
             justify-content: space-between;
             gap: 16px;
             padding: 12px 20px;
-            margin: 28px auto;
+            /* margin: 28px auto; */
+            margin: 28px 28px;
             border-radius: 12px;
-            max-width: 1100px;
+            /* max-width: 1100px; */
             background: #fff;
             box-shadow: 0 6px 18px rgba(18, 24, 32, 0.06);
             border: 1px solid rgba(18, 24, 32, 0.04)
@@ -321,7 +322,7 @@
         }
 
         .wrap {
-            max-width: 1100px;
+            /* max-width: 1100px; */
             margin: 0 auto 48px;
             padding: 28px;
         }
@@ -333,6 +334,7 @@
             border: 1px solid rgba(18, 24, 32, 0.04);
             box-shadow: var(--shadow);
             animation: slideUp 0.4s ease-out;
+            max-width: 100% !important;
         }
 
         @keyframes slideUp {
@@ -900,7 +902,7 @@
         </div>
         <div class="header-right">
             <nav class="site-nav">
-                <a href="<?php echo site_url(); ?>" class="nav-link <?php echo (uri_string() == '') ? 'nav-active' : ''; ?>">Home</a>
+                <a href="<?php echo site_url(); ?>" class="nav-link <?php echo (uri_string() == '' || uri_string() == 'campaigns') ? 'nav-active' : ''; ?>">Home</a>
                 <a href="<?php echo site_url('plans'); ?>" class="nav-link <?php echo (uri_string() == 'plans') ? 'nav-active' : ''; ?>">Plans</a>
                 <!-- <a href="#" class="nav-link">About</a> -->
             </nav>
