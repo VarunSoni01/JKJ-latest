@@ -1,163 +1,20 @@
-<?php defined('BASEPATH') or exit('No direct script access allowed'); ?>
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title><?php echo isset($success) && $success ? 'Payment Successful' : 'Payment Failed'; ?> - Jeevan Ka Jal</title>
+<?php
+defined('BASEPATH') or exit('No direct script access allowed');
+$page_title = (isset($success) && $success) ? 'Payment Successful' : 'Payment Failed';
+$this->load->view('user/header', ['page_title' => $page_title]);
+?>
     <style>
         :root {
-            --bg-1: #fffaf5;
-            --bg-2: #fff8ee;
-            --card: #ffffff;
-            --text: #0b1420;
-            --muted: #6b7280;
-            --accent-gold: #ffbf3b;
-            --accent-orange: #ff8a00;
-            --accent-deep: #ff6a00;
-            --success: #10b981;
             --error: #ef4444;
-            --radius: 12px;
-            --shadow: 0 12px 30px rgba(14, 18, 26, 0.08);
-        }
-
-        html,
-        body {
-            height: 100%;
-        }
-
-        body::before {
-            content: '';
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-image: url('<?php echo base_url("assets/images/bg-image.png"); ?>');
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            opacity: 0.3;
-            z-index: -1;
-            pointer-events: none;
         }
 
         body {
-            font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
-            margin: 0;
-            color: var(--text);
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-            background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 100%);
             display: flex;
             flex-direction: column;
             min-height: 100vh;
         }
 
-        /* Header */
-        .site-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            padding: 12px 20px;
-            margin: 28px;
-            border-radius: 12px;
-            max-width: 1100px;
-            width: 100%;
-            background: #fff;
-            box-shadow: 0 6px 18px rgba(18, 24, 32, 0.06);
-            border: 1px solid rgba(18, 24, 32, 0.04)
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px
-        }
-        
-        .brand-sub{
-            display: none;
-        }
-
-        .brand-accent {
-            width: 72px;
-            height: 72px;
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex: 0 0 72px;
-            box-shadow: 0 8px 20px rgba(255, 160, 50, 0.06);
-            background: linear-gradient(180deg, var(--accent-gold), var(--accent-orange))
-        }
-
-        .logo-img {
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            object-fit: contain
-        }
-
-        .brand-text {
-            line-height: 1
-        }
-
-        .brand-name {
-            font-weight: 800;
-            color: var(--text);
-            font-size: 18px
-        }
-
-        .brand-sub {
-            font-size: 12px;
-            color: var(--muted)
-        }
-
-        .site-nav {
-            display: flex;
-            gap: 12px
-        }
-
-        .nav-link {
-            color: var(--muted);
-            text-decoration: none;
-            padding: 8px 12px;
-            border-radius: 10px;
-            font-weight: 600;
-            transition: color .18s ease;
-            position: relative;
-            overflow: visible;
-        }
-
-        .nav-link::after {
-            content: '';
-            position: absolute;
-            left: 12px;
-            right: 12px;
-            bottom: 6px;
-            height: 3px;
-            background: transparent;
-            border-radius: 999px;
-            transform: scaleX(0);
-            transform-origin: left center;
-            transition: transform .18s ease, background .18s ease, opacity .18s;
-            opacity: 0;
-        }
-
-        .nav-active:hover {
-            color: #ffffff;
-            transform: none;
-        }
-
-        .nav-link:hover::after {
-            transform: scaleX(1);
-            background: linear-gradient(90deg, var(--accent-gold), var(--accent-orange));
-            opacity: 1;
-        }
-
-        .container {
+        .payment-container {
             flex: 1;
             display: flex;
             align-items: center;
@@ -285,6 +142,7 @@
             gap: 12px;
             justify-content: center;
             flex-wrap: wrap;
+            margin-top: 12px;
         }
 
         .btn {
@@ -299,6 +157,8 @@
             display: inline-block;
             box-shadow: 0 8px 20px rgba(255, 150, 50, 0.08);
             transition: transform .18s ease, box-shadow .18s ease;
+            white-space: nowrap;
+            text-align: center;
         }
 
         .btn:hover {
@@ -318,9 +178,25 @@
             box-shadow: 0 4px 12px rgba(255, 170, 80, 0.08);
         }
 
-        @media (max-width: 480px) {
+        @media (max-width: 768px) {
             .result-card {
                 padding: 30px 20px;
+            }
+
+            .actions {
+                flex-direction: column;
+                width: 100%;
+            }
+
+            .btn {
+                width: 100%;
+                box-sizing: border-box;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .result-card {
+                padding: 30px 16px;
             }
 
             h1 {
@@ -335,38 +211,10 @@
             .detail-row span {
                 text-align: left;
             }
-
-            .actions {
-                flex-direction: column;
-            }
-
-            .btn {
-                width: 100%;
-            }
         }
     </style>
-</head>
 
-<body>
-    <!-- Site header / branding -->
-    <header class="site-header">
-        <div class="brand">
-            <div class="brand-accent">
-                <img src="<?php echo base_url('assets/images/jkj-logo.png'); ?>" alt="Jeevan Ka Jal" class="logo-img" />
-            </div>
-            <div class="brand-text">
-                <div class="brand-name">Jeevan Ka Jal</div>
-                <div class="brand-sub">Water for life — donations &amp; plans</div>
-            </div>
-        </div>
-        <nav class="site-nav">
-            <a href="<?php echo site_url(); ?>" class="nav-link">Home</a>
-            <a href="<?php echo site_url('plans'); ?>" class="nav-link">Plans</a>
-            <!-- <a href="#" class="nav-link">About</a> -->
-        </nav>
-    </header>
-
-    <div class="container">
+<div class="payment-container">
         <div class="result-card">
             <?php if (isset($success) && $success): ?>
                 <!-- Success State -->
@@ -436,8 +284,7 @@
                 </div>
             <?php endif; ?>
         </div>
-    </div>
-</body>
+</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
@@ -515,5 +362,7 @@
 
     <?php endif; ?>
 </script>
+
+<?php $this->load->view('user/footer'); ?>
 
 </html>
