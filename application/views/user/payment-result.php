@@ -178,6 +178,16 @@ $this->load->view('user/header', ['page_title' => $page_title]);
         box-shadow: 0 4px 12px rgba(255, 170, 80, 0.08);
     }
 
+    .redirect-message {
+        margin-top: 16px;
+        padding: 12px 16px;
+        background: rgba(255, 191, 59, 0.1);
+        border-radius: 8px;
+        font-size: 14px;
+        color: var(--text);
+        font-weight: 600;
+    }
+
     @media (max-width: 768px) {
         .result-card {
             padding: 30px 20px;
@@ -247,6 +257,9 @@ $this->load->view('user/header', ['page_title' => $page_title]);
                         <span><?php echo htmlspecialchars($transactionId); ?></span>
                     </div>
                 <?php endif; ?>
+            </div>
+            <div class="redirect-message" id="redirectMessage">
+                Redirecting to dashboard in <span id="countdown">3</span> seconds...
             </div>
             <div class="actions">
                 <a href="<?php echo site_url('campaigns'); ?>" class="btn">Go to Dashboard</a>
@@ -361,6 +374,19 @@ $this->load->view('user/header', ['page_title' => $page_title]);
             console.log("Local Storage not supported");
         }
 
+        // Auto-redirect to dashboard after 3 seconds
+        let countdown = 3;
+        const countdownElement = document.getElementById('countdown');
+        const redirectInterval = setInterval(() => {
+            countdown--;
+            if (countdownElement) {
+                countdownElement.textContent = countdown;
+            }
+            if (countdown <= 0) {
+                clearInterval(redirectInterval);
+                window.location.href = '<?php echo site_url('campaigns'); ?>';
+            }
+        }, 1000);
 
     <?php endif; ?>
 </script>

@@ -566,7 +566,7 @@
                 });
 
                 //await userDoc.ref.update({
-                  //  last_update: firebase.firestore.FieldValue.serverTimestamp()
+                //  last_update: firebase.firestore.FieldValue.serverTimestamp()
                 //});
 
                 try {
@@ -629,7 +629,7 @@
                 showState('success');
 
                 // Start countdown timer
-                let countdown = 5;
+                let countdown = 3;
                 const countdownElement = document.getElementById('countdown');
 
                 const countdownInterval = setInterval(() => {
