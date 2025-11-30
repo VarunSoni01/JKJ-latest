@@ -297,6 +297,10 @@ class User extends CI_Controller
 
     public function testing()
     {
-        $this->load->view('user/payment-result');
+        // $this->load->view('user/user-dashboard');
+        // $this->load->view('user/payment-result');
+        $this->load->view('user/campaigns');
+        // $this->load->view('user/payment-result');
+        // $this->load->view('user/payment-result');
     }
 }
