@@ -133,9 +133,6 @@ $this->load->view('user/header', ['page_title' => $page_title]);
     const baseUrl = "<?php echo base_url(); ?>";
 </script>
 
-<!-- Import Backend Script -->
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 <script src="<?php echo base_url('assets/js/campaign-list-backend.js'); ?>"></script>
 
 <?php $this->load->view('user/footer'); ?>
