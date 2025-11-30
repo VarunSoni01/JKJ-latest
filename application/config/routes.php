@@ -90,3 +90,7 @@ $route['admin/api/get-users'] = 'Admin/getUsers';
 $route['admin/api/toggle-user-status'] = 'Admin/toggleUserStatus';
 $route['admin/api/delete-user/(:any)'] = 'Admin/deleteUser/$1';
 $route['admin/api/add-users'] = 'Admin/addUsers';
+
+
+
+$route['testing'] = 'User/testing';

@@ -294,4 +294,9 @@ class User extends CI_Controller
             echo json_encode(array('success' => false, 'message' => 'Campaign not found.'));
         }
     }
+
+    public function testing()
+    {
+        $this->load->view('user/payment-result');
+    }
 }
