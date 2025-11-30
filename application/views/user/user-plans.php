@@ -174,6 +174,44 @@ $this->load->view('user/header', ['page_title' => $page_title]);
         font-weight: 700
     }
 
+    /* Full Page Spinner */
+    .payment-spinner-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(255, 250, 245, 0.95);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .payment-spinner {
+        width: 60px;
+        height: 60px;
+        border: 4px solid rgba(255, 191, 59, 0.2);
+        border-top: 4px solid var(--accent-orange);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
+    .payment-spinner-text {
+        color: var(--text);
+        font-size: 16px;
+        font-weight: 600;
+    }
+
     @media (max-width:480px) {
         .hero {
             flex-direction: column;
@@ -348,6 +386,10 @@ $this->load->view('user/header', ['page_title' => $page_title]);
                 return;
             }
 
+            // Show full page spinner before fetch
+            document.getElementById('paymentSpinner').style.display = 'flex';
+            closeModal();
+
             btnConfirm.disabled = true;
             btnConfirm.textContent = 'Processing...';
             const payload = {
@@ -366,8 +408,6 @@ $this->load->view('user/header', ['page_title' => $page_title]);
                 },
                 body: JSON.stringify(payload)
             }).then(r => r.json()).then(data => {
-                btnConfirm.disabled = false;
-                btnConfirm.textContent = 'Pay now';
                 if (data.error || !data.success) {
                     modalResult.style.display = 'block';
                     modalResult.innerHTML = '<div style="color:#c53030">Error: ' + (data.error || data.message || 'Unknown') + '</div>';
@@ -375,10 +415,11 @@ $this->load->view('user/header', ['page_title' => $page_title]);
                 } else {
                     if (data.success && data.redirectUrl) {
                         showToast('Redirecting to PhonePe...');
-                        //window.location.href = data.redirectUrl;
-
-                        const proxyRedirectUrl = 'https://parinayparichay.jeevankajal.org/phonepe-redirect.html?url=' + encodeURIComponent(data.redirectUrl);
-                        window.location.href = proxyRedirectUrl;
+                        // Redirect after a brief delay
+                        setTimeout(() => {
+                            const proxyRedirectUrl = 'https://parinayparichay.jeevankajal.org/phonepe-redirect.html?url=' + encodeURIComponent(data.redirectUrl);
+                            window.location.href = proxyRedirectUrl;
+                        }, 500);
                         return;
                     }
                     modalResult.style.display = 'block';
@@ -386,11 +427,24 @@ $this->load->view('user/header', ['page_title' => $page_title]);
                     showToast('Initiation successful');
                 }
             }).catch(err => {
-                btnConfirm.disabled = false;
-                btnConfirm.textContent = 'Pay now';
                 modalResult.style.display = 'block';
                 modalResult.innerHTML = '<div style="color:#c53030">Network error</div>';
                 showToast('Network error');
+            }).finally(() => {
+                // Hide spinner and reset button in finally block (only if not redirecting)
+                if (!document.getElementById('paymentSpinner').style.display.includes('flex')) {
+                    btnConfirm.disabled = false;
+                    btnConfirm.textContent = 'Pay now';
+                }
+                // Only hide spinner if we're not redirecting
+                const spinnerElement = document.getElementById('paymentSpinner');
+                if (spinnerElement.style.display === 'flex') {
+                    setTimeout(() => {
+                        spinnerElement.style.display = 'none';
+                        btnConfirm.disabled = false;
+                        btnConfirm.textContent = 'Pay now';
+                    }, 100);
+                }
             });
         });
 
@@ -400,6 +454,12 @@ $this->load->view('user/header', ['page_title' => $page_title]);
         });
     })();
 </script>
+
+<!-- Full Page Payment Spinner -->
+<div class="payment-spinner-overlay" id="paymentSpinner">
+    <div class="payment-spinner"></div>
+    <div class="payment-spinner-text">Processing payment...</div>
+</div>
 
 <?php $this->load->view('user/footer'); ?>
 
