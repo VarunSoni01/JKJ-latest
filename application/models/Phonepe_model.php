@@ -19,6 +19,10 @@ class Phonepe_model extends CI_Model
             `merchant_order_id` VARCHAR(128) NOT NULL,
             `phonepe_txn_id` VARCHAR(128) DEFAULT NULL,
             `user_number` VARCHAR(20) DEFAULT NULL,
+            `user_id` VARCHAR(64) DEFAULT NULL,
+            `username` VARCHAR(128) DEFAULT NULL,
+            `account_type` VARCHAR(64) DEFAULT NULL,
+            `plan_id` VARCHAR(64) DEFAULT NULL,
             `amount` BIGINT(20) NOT NULL,
             `status` VARCHAR(64) DEFAULT 'created',
             `instrument_url` TEXT,
@@ -30,7 +34,6 @@ class Phonepe_model extends CI_Model
             UNIQUE KEY `uniq_order` (`merchant_order_id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
         $this->db->query($schema);
-
     }
 
     public function insert_transaction($merchantOrderId, $amount, $payload = array(), $phonepeTxnId = null, $instrumentUrl = null, $userNumber = null)
@@ -41,7 +44,11 @@ class Phonepe_model extends CI_Model
             'payload'             => json_encode($payload),
             'phonepe_txn_id'      => $phonepeTxnId,
             'instrument_url'      => $instrumentUrl,
-            'user_number'         => isset($payload['user_number']) ? $payload['user_number'] : null
+            'user_number'         => isset($payload['user_number']) ? $payload['user_number'] : $userNumber,
+            'user_id'             => isset($payload['user_id']) ? $payload['user_id'] : null,
+            'username'            => isset($payload['username']) ? $payload['username'] : null,
+            'account_type'        => isset($payload['account_type']) ? $payload['account_type'] : null,
+            'plan_id'             => isset($payload['plan_id']) ? $payload['plan_id'] : null
         );
         $this->db->insert($this->table, $data);
         return $this->db->insert_id();

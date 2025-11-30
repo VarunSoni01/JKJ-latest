@@ -73,9 +73,16 @@ class Phonepe extends CI_Controller
 
             log_message('debug', 'PhonePe Payment Response: ' . json_encode($responseData));
 
-            // Store transaction in database
+            // Store transaction in database with customer metadata
             $phonepeTxnId = null; // Use merchant order ID as txn ID
-            $this->Phonepe_model->insert_transaction($merchantOrderId, $amount, $responseData, $phonepeTxnId, $redirectPaymentUrl, $userNumber);
+            $metaPayload = array(
+                'user_number' => $userNumber,
+                'user_id' => isset($customer['userId']) ? $customer['userId'] : 'USER' . time(),
+                'username' => isset($customer['name']) ? $customer['name'] : 'Guest',
+                'account_type' => isset($customer['accountType']) ? $customer['accountType'] : 'basic',
+                'plan_id' => isset($input['planId']) ? $input['planId'] : null
+            );
+            $this->Phonepe_model->insert_transaction($merchantOrderId, $amount, $metaPayload, $phonepeTxnId, $redirectPaymentUrl, $userNumber);
             $this->Phonepe_model->update_transaction_status($merchantOrderId, 'PENDING', $responseData, $phonepeTxnId, $redirectPaymentUrl, $userNumber);
 
             // Return redirect URL to frontend
@@ -139,7 +146,15 @@ class Phonepe extends CI_Controller
 
             if (isset($statusResponse['orderId'])) {
                 $orderData = $statusResponse;
-                $userNumber = isset($orderData['metaInfo']['phone']) ? $orderData['metaInfo']['phone'] : null;
+
+                // Get stored transaction data from database (contains metadata)
+                $storedTransaction = $this->Phonepe_model->get_transaction_by_orderid($txnid);
+
+                // Use stored metadata if not present in API response (production behavior)
+                $userNumber = isset($orderData['metaInfo']['phone']) ? $orderData['metaInfo']['phone'] : ($storedTransaction['user_number'] ?? null);
+                $accountType = isset($orderData['metaInfo']['account_type']) ? $orderData['metaInfo']['account_type'] : ($storedTransaction['account_type'] ?? 'standard');
+                $planId = isset($orderData['metaInfo']['plan_id']) ? $orderData['metaInfo']['plan_id'] : ($storedTransaction['plan_id'] ?? null);
+
                 // Update transaction status in DB
                 $this->Phonepe_model->update_transaction_status(
                     $txnid,
@@ -147,15 +162,13 @@ class Phonepe extends CI_Controller
                     $orderData,
                     $orderData['orderId'] ?? null,
                     $orderData['instrumentUrl'] ?? null,
-                    $orderData['metaInfo']['phone'] ?? null
+                    $userNumber
                 );
-
-                $accountType = isset($orderData['metaInfo']['account_type']) ? $orderData['metaInfo']['account_type'] : 'standard';
 
                 // Prepare data for payment result view
                 $amount = isset($orderData['amount']) ? $orderData['amount'] : null;
-                $amount = $amount ? ($amount/100) : 0;
-//                $amount = $amount ? ($amount >= 1000 ? $amount / 100 : $amount) : null; // Convert paise to rupees if needed
+                $amount = $amount ? ($amount / 100) : 0;
+                //                $amount = $amount ? ($amount >= 1000 ? $amount / 100 : $amount) : null; // Convert paise to rupees if needed
                 $viewData = array(
                     'merchantOrderId' => $txnid,
                     'amount' => $amount,
@@ -165,7 +178,7 @@ class Phonepe extends CI_Controller
 
                 if ($orderData['state'] == 'COMPLETED') {
                     $viewData['success'] = true;
-                    $viewData['planId'] = isset($orderData['metaInfo']['plan_id']) ? $orderData['metaInfo']['plan_id'] : null;
+                    $viewData['planId'] = $planId;
 
                     // Handle user plan subscription
                     if ($userNumber) {

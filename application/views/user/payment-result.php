@@ -357,6 +357,8 @@ $this->load->view('user/header', ['page_title' => $page_title]);
             localStorage.setItem('isVerified', isVerified);
             localStorage.setItem('verificationTime', verificationTime);
             localStorage.setItem('expiryTime', expiryTime);
+        } else {
+            console.log("Local Storage not supported");
         }
 
 

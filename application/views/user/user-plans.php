@@ -395,6 +395,7 @@ $this->load->view('user/header', ['page_title' => $page_title]);
             const payload = {
                 merchantOrderId: mOrder.textContent,
                 amount: current.amount,
+                planId: current.planId,
                 customer: {
                     name: 'Guest',
                     mobile: mobile
