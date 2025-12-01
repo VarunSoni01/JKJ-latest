@@ -42,10 +42,25 @@ $this->load->view('user/header', ['page_title' => $page_title]);
         box-shadow: var(--shadow);
     }
 
-    @media (max-width: 576px) {
+    /* @media (max-width: 576px) {
         .gallery {
             margin: 0 20px;
         }
+
+
+    } */
+
+    @media (max-width: 768px) {
+        .gallery {
+            margin: 0;
+        }
+
+        .container {
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+
     }
 </style>
 
