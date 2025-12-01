@@ -81,9 +81,9 @@ $db['default'] = array(
 	'password' => 'Jeevan!!0109',
 	'database' => 'jeevanta_jeevankajal',
 
-	'username' => 'root',
-	'password' => '',
-	'database' => 'jeevankajal',
+	// 'username' => 'root',
+	// 'password' => '',
+	// 'database' => 'jeevankajal',
 
 	'dbdriver' => 'mysqli',
 	'dbprefix' => '',

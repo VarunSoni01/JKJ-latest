@@ -295,6 +295,12 @@ class User extends CI_Controller
         }
     }
 
+    public function logout()
+    {
+        // Load logout view that will clear localStorage and redirect
+        $this->load->view('user/logout');
+    }
+
     public function testing()
     {
         // $this->load->view('user/user-dashboard');
