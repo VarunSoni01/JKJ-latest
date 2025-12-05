@@ -498,7 +498,7 @@ $this->load->view('user/header', ['page_title' => $page_title]);
                 }
 
                 // Create WhatsApp message
-                const message = `🎉 Great news! I just subscribed to Jeevan Ka Jal!\n\n📰 Access all digital ePapers and exclusive content.\n\n✨ Join me and get started here:\n${shareLink}\n\n🌟 Jeevan Ka Jal - Water for Life`;
+                const message = `✨ Thank you for subscribing!\n\nYour Jeevan Ka Jal account is ready. Start reading today:\n${shareLink}`;
 
                 // Encode message for URL
                 const encodedMessage = encodeURIComponent(message);
