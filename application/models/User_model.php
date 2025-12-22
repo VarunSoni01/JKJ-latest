@@ -176,4 +176,63 @@ class User_model extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
+
+    /**
+     * Store OTP in database for verification
+     * 
+     * @param string $mobile_number - User's mobile number
+     * @param string $otp - The OTP code
+     * @param int $expiry_minutes - OTP validity in minutes (default 5)
+     * @return bool - Success or failure
+     */
+    public function store_otp($mobile_number, $otp, $expiry_minutes = 5)
+    {
+
+        // Insert new OTP
+        $data = [
+            'user_otp' => $otp,
+            'user_otpexpiry' => date('Y-m-d H:i:s', strtotime("+{$expiry_minutes} minutes")),
+        ];
+
+        $this->db->where('user_number', $mobile_number);
+        $this->db->update('user', $data);
+
+        return true;
+    }
+
+    /**
+     * Verify OTP for a mobile number
+     * 
+     * @param string $mobile_number - User's mobile number
+     * @param string $otp - The OTP to verify
+     * @return array - ['status' => 'success/error', 'message' => '']
+     */
+    public function verify_otp($mobile_number, $otp)
+    {
+        $this->db->where('user_number', $mobile_number);
+        $query = $this->db->get('user');
+
+        if ($query->num_rows() > 0) {
+            // Mark OTP as verified
+
+            if (strtotime($query->row()->user_otpexpiry) < time() || $query->row()->user_otp !== $otp) {
+                return [
+                    'status' => 'error',
+                    'message' => 'Invalid or expired OTP'
+                ];
+            }
+
+            $this->db->where('user_number', $mobile_number);
+            $this->db->update('user', ['user_otp' => NULL, 'user_otpexpiry' => NULL]);
+            return [
+                'status' => 'success',
+                'message' => 'OTP verified successfully'
+            ];
+        } else {
+            return [
+                'status' => 'error',
+                'message' => 'User not found'
+            ];
+        }
+    }
 }

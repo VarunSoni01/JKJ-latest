@@ -79,6 +79,10 @@ $route['plans'] = 'User/showPlans';
 $route['validate-user'] = 'User/validateUserToken';
 $route['update-user-token'] = 'User/updateUserToken';
 
+// OTP routes for old subscribers
+$route['api/send-otp'] = 'User/sendOtpToOldSubscriber';
+$route['api/resend-otp'] = 'User/resendOtpToOldSubscriber';
+$route['api/verify-otp'] = 'User/verifyOtpForOldSubscriber';
 
 $route['admin/api/add-campaign'] = 'Admin/addCampaign';
 $route['admin/api/get-campaigns'] = 'Admin/getCampaigns';
