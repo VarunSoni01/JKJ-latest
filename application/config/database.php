@@ -77,9 +77,9 @@ $db['default'] = array(
 	'dsn'	=> '',
 
 	'hostname' => 'localhost',
-	'username' => 'jeevanta_jkj_user',
-	'password' => 'Jeevan!!0109',
-	'database' => 'jeevanta_jeevankajal',
+	// 'username' => 'jeevanta_jkj_user',
+	// 'password' => 'Jeevan!!0109',
+	// 'database' => 'jeevanta_jeevankajal',
 
 	'username' => 'root',
 	'password' => '',

@@ -12,6 +12,11 @@
 
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <script>
+        const baseUrl = '<?php echo base_url(); ?>';
+    </script>
+    <script src="<?php echo base_url('assets/js/common-js.js'); ?>"></script>
 
     <style>
         * {
@@ -658,11 +663,18 @@
         }
 
         // Start verification when page loads
-        window.addEventListener('DOMContentLoaded', () => {
-            // Add a small delay for better UX
-            setTimeout(() => {
-                verifyAndAuthenticate();
-            }, 800);
+        window.addEventListener('DOMContentLoaded', async () => {
+            // Check if user is already verified using common-js function
+            const alreadyVerified = await checkVerificationStatus();
+
+            if (alreadyVerified) {
+                window.location.href = '<?php echo site_url('campaigns'); ?>';
+            } else {
+                // Add a small delay for better UX before verifying
+                setTimeout(() => {
+                    verifyAndAuthenticate();
+                }, 800);
+            }
         });
     </script>
 </body>

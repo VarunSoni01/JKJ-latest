@@ -115,6 +115,17 @@ $this->load->view('user/header', ['page_title' => $page_title]);
             padding: 20px;
         }
     }
+    
+    @media (max-width: 768px) {
+        .container {
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        .campaign-container img {
+            padding: 0;
+        }
+    }
 </style>
 
 <div class="wrap">

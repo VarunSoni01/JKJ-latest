@@ -138,25 +138,28 @@ class User extends CI_Controller
 
     public function showPlans()
     {
+        // Testing Plan
+            // array(
+            //     'id' => 'testing_plan',
+            //     'name' => 'Basic test plan',
+            //     'price' => '1',
+            //     'currency' => 'INR',
+            //     'features' => array(
+            //         'Complete digital ePaper access',
+            //         'All content included',
+            //         '1 year subscription',
+            //         'Email support'
+            //     )
+            // );
         $plans = array(
-            // Testing Plan
-            array(
-                'id' => 'testing_plan',
-                'name' => 'Basic test plan',
-                'price' => '1',
-                'currency' => 'INR',
-                'features' => array(
-                    'Complete digital ePaper access',
-                    'All content included',
-                    '1 year subscription',
-                    'Email support'
-                )
-            ),
+            
+        
+            
             // Rural Women Plan
             array(
                 'id' => 'plan_rural_women',
                 'name' => 'Rural Women',
-                'price' => 20,
+                'price' => 37,
                 'currency' => 'INR',
                 'features' => array(
                     'Complete digital ePaper access',
@@ -169,7 +172,7 @@ class User extends CI_Controller
             array(
                 'id' => 'plan_students',
                 'name' => 'Students',
-                'price' => 65,
+                'price' => 77,
                 'currency' => 'INR',
                 'features' => array(
                     'Complete digital ePaper access',
@@ -182,7 +185,7 @@ class User extends CI_Controller
             array(
                 'id' => 'plan_family',
                 'name' => 'Family',
-                'price' => 110,
+                'price' => 130,
                 'currency' => 'INR',
                 'features' => array(
                     'Complete digital ePaper access',
@@ -294,12 +297,19 @@ class User extends CI_Controller
             echo json_encode(array('success' => false, 'message' => 'Campaign not found.'));
         }
     }
+    
+
+    public function logout()
+    {
+        // Load logout view that will clear localStorage and redirect
+        $this->load->view('user/logout');
+    }
 
     public function testing()
     {
         // $this->load->view('user/user-dashboard');
         // $this->load->view('user/payment-result');
-        $this->load->view('user/campaigns');
+        // $this->load->view('user/campaigns');
         // $this->load->view('user/payment-result');
         // $this->load->view('user/payment-result');
     }

@@ -11,7 +11,9 @@ const checkVerificationStatus = async () => {
 
     if (isVerified === 'true' && userNumber && userToken) {
         // Prepare API request
-        const apiUrl = baseUrl + 'update-user-token';
+        // const apiUrl = baseUrl + 'update-user-token';
+        // const apiUrl = baseUrl + 'update-user-token';
+        const apiUrl = baseUrl + 'validate-user';
         const requestData = {
             user_number: userNumber,
             user_token: userToken

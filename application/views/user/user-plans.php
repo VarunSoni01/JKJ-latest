@@ -235,7 +235,7 @@ $this->load->view('user/header', ['page_title' => $page_title]);
     </div>
 </div>
 
-<div class="grid">
+<div class="grid" style="margin-bottom: 30px;">
     <?php foreach ($plans as $plan): ?>
         <div class="card" data-planid="<?php echo htmlspecialchars($plan['id']); ?>">
             <div class="title">
