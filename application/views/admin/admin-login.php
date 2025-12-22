@@ -269,7 +269,7 @@
                 <label for="username">
                     <i class="bi bi-envelope-fill"></i> Email
                 </label>
-                <input type="email" class="form-control" id="username" name="username" placeholder="Enter your email" required autocomplete="email" value="<?php echo isset($remembered_email) ? htmlspecialchars($remembered_email) : ''; ?>">
+                <input type="email" class="form-control" id="username" name="username" placeholder="Enter your email" required autocomplete="email">
             </div>
 
             <div class="form-group">
@@ -277,14 +277,14 @@
                     <i class="bi bi-lock-fill"></i> Password
                 </label>
                 <div class="password-wrapper">
-                    <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password" value="<?php echo isset($remembered_password) ? ($remembered_password) : ''; ?>">
-                    <i class=" bi bi-eye password-toggle" id="togglePassword"></i>
+                    <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password">
+                    <i class="bi bi-eye password-toggle" id="togglePassword"></i>
                 </div>
             </div>
 
             <div class="remember-me">
-                <input type="checkbox" id="rememberMe" name="remember_me" value="1" <?php echo (isset($is_remembered) && $is_remembered) ? 'checked' : ''; ?>>
-                <label for="rememberMe">Remember me for 30 days</label>
+                <input type="checkbox" id="rememberMe" name="remember_me" value="1">
+                <label for="rememberMe">Remember me</label>
             </div>
 
             <button type="submit" class="btn-login" id="loginBtn">
@@ -297,12 +297,27 @@
         // Password toggle functionality
         const togglePassword = document.getElementById('togglePassword');
         const passwordInput = document.getElementById('password');
+        const usernameInput = document.getElementById('username');
+        const rememberMeCheckbox = document.getElementById('rememberMe');
 
         togglePassword.addEventListener('click', function() {
             const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
             passwordInput.setAttribute('type', type);
             this.classList.toggle('bi-eye');
             this.classList.toggle('bi-eye-slash');
+        });
+
+        // Load saved credentials on page load
+        window.addEventListener('DOMContentLoaded', function() {
+            const savedEmail = localStorage.getItem('admin_email');
+            const savedPassword = localStorage.getItem('admin_password');
+            const rememberMe = localStorage.getItem('admin_remember_me');
+
+            if (rememberMe === 'true' && savedEmail && savedPassword) {
+                usernameInput.value = savedEmail;
+                passwordInput.value = savedPassword;
+                rememberMeCheckbox.checked = true;
+            }
         });
 
         // Show alert message
@@ -318,10 +333,25 @@
             }, 5000);
         }
 
-        // Handle form submission - show loading state
-        document.getElementById('loginForm').addEventListener('submit', function() {
+        // Handle form submission
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
             const loginBtn = document.getElementById('loginBtn');
             const loginText = document.getElementById('loginText');
+            const email = usernameInput.value;
+            const password = passwordInput.value;
+            const rememberMe = rememberMeCheckbox.checked;
+
+            // Save credentials to localStorage if remember me is checked
+            if (rememberMe) {
+                localStorage.setItem('admin_email', email);
+                localStorage.setItem('admin_password', password);
+                localStorage.setItem('admin_remember_me', 'true');
+            } else {
+                // Clear saved credentials if remember me is unchecked
+                localStorage.removeItem('admin_email');
+                localStorage.removeItem('admin_password');
+                localStorage.removeItem('admin_remember_me');
+            }
 
             // Disable button and show loading
             loginBtn.disabled = true;

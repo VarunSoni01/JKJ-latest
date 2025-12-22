@@ -73,7 +73,7 @@ $this->load->view('user/header', ['page_title' => $page_title]);
         <div id="mobileNumberSection">
             <div class="otp-input-group">
                 <label for="otpMobile" style="display: block; margin-bottom: 8px; color: var(--text); font-weight: 600;">मोबाइल नंबर | Mobile Number</label>
-                <input type="tel" id="otpMobile" class="otp-input" placeholder="10 अंकों का मोबाइल नंबर" maxlength="10" pattern="[0-9]{10}" required>
+                <input type="tel" id="otpMobile" class="otp-input" placeholder="10 अंकों का मोबाइल नंबर" maxlength="10" pattern="[0-9]{10}" inputmode="numeric" required>
                 <small style="color: var(--muted); display: block; margin-top: 5px;">कृपया अपना पंजीकृत मोबाइल नंबर दर्ज करें</small>
             </div>
             <button onclick="sendOTPToOldSubscriber()" class="otp-btn" id="sendOtpBtn">
@@ -84,7 +84,7 @@ $this->load->view('user/header', ['page_title' => $page_title]);
         <div id="otpVerificationSection" style="display: none;">
             <div class="otp-input-group">
                 <label for="otpCode" style="display: block; margin-bottom: 8px; color: var(--text); font-weight: 600;">OTP दर्ज करें | Enter OTP</label>
-                <input type="text" id="otpCode" class="otp-input" placeholder="6 अंकों का OTP" maxlength="6" pattern="[0-9]{6}" required>
+                <input type="text" id="otpCode" class="otp-input" placeholder="6 अंकों का OTP" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" required>
                 <small style="color: var(--muted); display: block; margin-top: 5px;">आपके मोबाइल पर भेजा गया 6 अंकों का OTP दर्ज करें</small>
             </div>
             <button onclick="verifyOTPForOldSubscriber()" class="otp-btn" id="verifyOtpBtn">
@@ -297,6 +297,31 @@ $this->load->view('user/header', ['page_title' => $page_title]);
     function closeOTPModal() {
         document.getElementById('otpModal').style.display = 'none';
     }
+
+    // Restrict input to numbers only
+    document.addEventListener('DOMContentLoaded', function() {
+        const otpMobile = document.getElementById('otpMobile');
+        const otpCode = document.getElementById('otpCode');
+
+        // Only allow numbers for mobile number
+        otpMobile.addEventListener('input', function(e) {
+            this.value = this.value.replace(/[^0-9]/g, '');
+        });
+
+        // Only allow numbers for OTP code
+        otpCode.addEventListener('input', function(e) {
+            this.value = this.value.replace(/[^0-9]/g, '');
+        });
+
+        // Prevent non-numeric keypress
+        [otpMobile, otpCode].forEach(input => {
+            input.addEventListener('keypress', function(e) {
+                if (e.key && !/[0-9]/.test(e.key)) {
+                    e.preventDefault();
+                }
+            });
+        });
+    });
 
     // Close modal when clicking outside
     window.onclick = function(event) {
