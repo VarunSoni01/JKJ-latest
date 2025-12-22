@@ -401,7 +401,8 @@ class User extends CI_Controller
                 'data' => [
                     'mobile_number' => $mobile_number,
                     'sent_at' => date('Y-m-d H:i:s'),
-                    'user_uid' => $user['user_uid']
+                    'user_uid' => $user['user_uid'],
+                    'req_id' => $otp_result['reqId']
                 ]
             ]);
         } else {
@@ -414,73 +415,282 @@ class User extends CI_Controller
     }
 
     /**
-     * Send OTP to mobile number
-     * Generates OTP, stores in database, and sends via SMS
+     * Send OTP to mobile number using MSG91 Widget API
+     * Note: Widget API generates OTP automatically on MSG91's side
      * 
      * @param string $mobile_number - User's mobile number
-     * @return array - ['status' => 'success/error', 'message' => '']
+     * @return array - ['status' => 'success/error', 'message' => '', 'reqId' => '']
      */
     private function sendOtp($mobile_number)
     {
         try {
-            // Generate 6-digit OTP
-            $otp = rand(100000, 999999);
+            // MSG91 Widget Configuration
+            $msg91_authkey = '484058ANXF0eQKeC6947fef8P1';
+            $msg91_widget_id = '356c756e306f353634343331';
 
-            // Store OTP in database with 5 minutes expiry
-            $stored = $this->User_model->store_otp($mobile_number, $otp, 5);
+            $api_url = 'https://api.msg91.com/api/v5/widget/sendOtp';
 
-            if (!$stored) {
+            $curl = curl_init();
+
+            curl_setopt_array($curl, [
+                CURLOPT_URL => $api_url,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_ENCODING => '',
+                CURLOPT_MAXREDIRS => 10,
+                CURLOPT_TIMEOUT => 30,
+                CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+                CURLOPT_CUSTOMREQUEST => 'POST',
+                CURLOPT_POSTFIELDS => json_encode([
+                    'identifier' => '91' . $mobile_number,  // Add country code prefix
+                    'widgetId' => $msg91_widget_id
+
+                ]),
+                CURLOPT_HTTPHEADER => [
+                    'authkey: ' . $msg91_authkey,
+                    'content-type: application/json'
+                ],
+            ]);
+
+            $response = curl_exec($curl);
+            $http_code = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+            $err = curl_error($curl);
+            curl_close($curl);
+
+            // Log the response for debugging
+            log_message('info', 'MSG91 Widget SendOTP Response for ' . $mobile_number . ': ' . $response);
+
+            if ($err) {
+                log_message('error', 'MSG91 cURL Error: ' . $err);
                 return [
                     'status' => 'error',
-                    'message' => 'Failed to store OTP'
+                    'message' => 'Failed to send OTP via SMS',
+                    'error' => $err
                 ];
             }
 
-            // TODO: Send OTP via SMS API (Twilio, MSG91, etc.)
-            // Uncomment and configure when SMS API is available:
-            // 
-            // $api_url = 'https://your-sms-provider.com/api/send';
-            // $api_key = 'your_api_key';
-            // $message = "Your Jeevan Ka Jal OTP is: {$otp}. Valid for 5 minutes.";
-            // 
-            // $ch = curl_init();
-            // curl_setopt($ch, CURLOPT_URL, $api_url);
-            // curl_setopt($ch, CURLOPT_POST, 1);
-            // curl_setopt($ch, CURLOPT_POSTFIELDS, [
-            //     'api_key' => $api_key,
-            //     'mobile' => $mobile_number,
-            //     'message' => $message
-            // ]);
-            // curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            // $response = curl_exec($ch);
-            // $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            // curl_close($ch);
-            // 
-            // if ($http_code != 200) {
-            //     log_message('error', 'SMS API failed: ' . $response);
-            //     return [
-            //         'status' => 'error',
-            //         'message' => 'Failed to send OTP via SMS'
-            //     ];
-            // }
 
-            // Log the OTP for testing (remove in production)
-            log_message('info', 'OTP generated for ' . $mobile_number . ': ' . $otp);
+            $result = json_decode($response, true);
 
-            return [
-                'status' => 'success',
-                'message' => 'OTP sent successfully',
-                'data' => [
-                    'mobile_number' => $mobile_number,
-                    'sent_at' => date('Y-m-d H:i:s')
-                ]
-            ];
+            // Check MSG91 response and get reqId
+            if ($http_code == 200 && isset($result['type']) && $result['type'] == 'success') {
+                $req_id = isset($result['message']) ? $result['message'] : null;
+
+                if (!$req_id) {
+                    log_message('error', 'MSG91 Widget API: reqId not found in response');
+                    return [
+                        'status' => 'error',
+                        'message' => 'Failed to get OTP request ID'
+                    ];
+                }
+
+                // Store reqId in database for future verification
+                $this->User_model->store_otp_reqid($mobile_number, $req_id);
+
+                log_message('info', 'OTP sent successfully to ' . $mobile_number . ' with reqId: ' . $req_id);
+
+                return [
+                    'status' => 'success',
+                    'message' => 'OTP sent successfully',
+                    'reqId' => $req_id,
+                    'data' => [
+                        'mobile_number' => $mobile_number,
+                        'sent_at' => date('Y-m-d H:i:s'),
+                        'req_id' => $req_id
+                    ]
+                ];
+            } else {
+                $error_message = isset($result['message']) ? $result['message'] : 'Unknown error';
+                log_message('error', 'MSG91 Widget API failed: ' . $error_message);
+
+                return [
+                    'status' => 'error',
+                    'message' => 'Failed to send OTP via SMS',
+                    'error' => $error_message
+                ];
+            }
         } catch (Exception $e) {
             log_message('error', 'OTP sending failed for ' . $mobile_number . ': ' . $e->getMessage());
 
             return [
                 'status' => 'error',
                 'message' => 'Failed to send OTP',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Retry OTP using MSG91 Widget API
+     * 
+     * @param string $mobile_number - User's mobile number
+     * @param string $req_id - Request ID from send OTP response
+     * @return array - ['status' => 'success/error', 'message' => '']
+     */
+    private function retryOtp($mobile_number, $req_id)
+    {
+        try {
+            // MSG91 Widget Configuration
+            $msg91_authkey = '484058ANXF0eQKeC6947fef8P1';
+            $msg91_widget_id = '356c756e306f353634343331';
+
+            $api_url = 'https://api.msg91.com/api/v5/widget/retryOtp';
+
+            $curl = curl_init();
+
+            curl_setopt_array($curl, [
+                CURLOPT_URL => $api_url,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_ENCODING => '',
+                CURLOPT_MAXREDIRS => 10,
+                CURLOPT_TIMEOUT => 30,
+                CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+                CURLOPT_CUSTOMREQUEST => 'POST',
+                CURLOPT_POSTFIELDS => json_encode([
+                    'widgetId' => $msg91_widget_id,
+                    'reqId' => $req_id
+                ]),
+                CURLOPT_HTTPHEADER => [
+                    'authkey: ' . $msg91_authkey,
+                    'content-type: application/json'
+                ],
+            ]);
+
+            $response = curl_exec($curl);
+            $http_code = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+            $err = curl_error($curl);
+            curl_close($curl);
+
+            // Log the response for debugging
+            log_message('info', 'MSG91 Widget RetryOTP Response for ' . $mobile_number . ': ' . $response);
+
+            if ($err) {
+                log_message('error', 'MSG91 cURL Error: ' . $err);
+                return [
+                    'status' => 'error',
+                    'message' => 'Failed to retry OTP via SMS',
+                    'error' => $err
+                ];
+            }
+
+            $result = json_decode($response, true);
+
+            // Check MSG91 response
+            if ($http_code == 200 && isset($result['type']) && $result['type'] == 'success') {
+                log_message('info', 'OTP retried successfully for ' . $mobile_number);
+
+                return [
+                    'status' => 'success',
+                    'message' => 'OTP retried successfully',
+                    'data' => [
+                        'mobile_number' => $mobile_number,
+                        'retried_at' => date('Y-m-d H:i:s'),
+                        'req_id' => $req_id
+                    ]
+                ];
+            } else {
+                $error_message = isset($result['message']) ? $result['message'] : 'Unknown error';
+                log_message('error', 'MSG91 Widget RetryOTP API failed: ' . $error_message);
+
+                return [
+                    'status' => 'error',
+                    'message' => 'Failed to retry OTP via SMS',
+                    'error' => $error_message
+                ];
+            }
+        } catch (Exception $e) {
+            log_message('error', 'OTP retry failed for ' . $mobile_number . ': ' . $e->getMessage());
+
+            return [
+                'status' => 'error',
+                'message' => 'Failed to retry OTP',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Verify OTP using MSG91 Widget API
+     * 
+     * @param string $mobile_number - User's mobile number
+     * @param string $req_id - Request ID from send OTP response
+     * @param string $otp - OTP entered by user
+     * @return array - ['status' => 'success/error', 'message' => '']
+     */
+    private function verifyOtpWithMsg91($mobile_number, $req_id, $otp)
+    {
+        try {
+            // MSG91 Widget Configuration
+            $msg91_authkey = '484058ANXF0eQKeC6947fef8P1';
+            $msg91_widget_id = '356c756e306f353634343331';
+
+            $api_url = 'https://api.msg91.com/api/v5/widget/verifyOtp';
+
+            $curl = curl_init();
+
+            curl_setopt_array($curl, [
+                CURLOPT_URL => $api_url,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_ENCODING => '',
+                CURLOPT_MAXREDIRS => 10,
+                CURLOPT_TIMEOUT => 30,
+                CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+                CURLOPT_CUSTOMREQUEST => 'POST',
+                CURLOPT_POSTFIELDS => json_encode([
+                    'widgetId' => $msg91_widget_id,
+                    'reqId' => $req_id,
+                    'otp' => $otp
+                ]),
+                CURLOPT_HTTPHEADER => [
+                    'authkey: ' . $msg91_authkey,
+                    'content-type: application/json'
+                ],
+            ]);
+
+            $response = curl_exec($curl);
+            $http_code = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+            $err = curl_error($curl);
+            curl_close($curl);
+
+            // Log the response for debugging
+            log_message('info', 'MSG91 Widget VerifyOTP Response for ' . $mobile_number . ': ' . $response);
+
+            if ($err) {
+                log_message('error', 'MSG91 cURL Error: ' . $err);
+                return [
+                    'status' => 'error',
+                    'message' => 'Failed to verify OTP',
+                    'error' => $err
+                ];
+            }
+
+            $result = json_decode($response, true);
+
+            // Check MSG91 response
+            if ($http_code == 200 && isset($result['type']) && $result['type'] == 'success') {
+                log_message('info', 'OTP verified successfully for ' . $mobile_number);
+
+                // Clear reqId from database after successful verification
+                $this->User_model->clear_otp_reqid($mobile_number);
+
+                return [
+                    'status' => 'success',
+                    'message' => 'OTP verified successfully'
+                ];
+            } else {
+                $error_message = isset($result['message']) ? $result['message'] : 'Invalid or expired OTP';
+                log_message('error', 'MSG91 Widget VerifyOTP API failed: ' . $error_message);
+
+                return [
+                    'status' => 'error',
+                    'message' => $error_message
+                ];
+            }
+        } catch (Exception $e) {
+            log_message('error', 'OTP verification failed for ' . $mobile_number . ': ' . $e->getMessage());
+
+            return [
+                'status' => 'error',
+                'message' => 'Failed to verify OTP',
                 'error' => $e->getMessage()
             ];
         }
@@ -566,23 +776,36 @@ class User extends CI_Controller
             return;
         }
 
-        // Resend OTP
-        $otp_result = $this->sendOtp($mobile_number);
+        // Get stored reqId from database
+        $req_id = $this->User_model->get_otp_reqid($mobile_number);
 
-        if ($otp_result['status'] === 'success') {
+        if (empty($req_id)) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'No OTP request found. Please send OTP first.',
+                'code' => 'NO_REQID'
+            ]);
+            return;
+        }
+
+        // Retry OTP using MSG91 Widget API
+        $retry_result = $this->retryOtp($mobile_number, $req_id);
+
+        if ($retry_result['status'] === 'success') {
             echo json_encode([
                 'status' => 'success',
                 'message' => 'OTP resent successfully',
                 'data' => [
                     'mobile_number' => $mobile_number,
-                    'sent_at' => date('Y-m-d H:i:s')
+                    'sent_at' => date('Y-m-d H:i:s'),
+                    'req_id' => $req_id
                 ]
             ]);
         } else {
             echo json_encode([
                 'status' => 'error',
                 'message' => 'Failed to resend OTP. Please try again.',
-                'error' => isset($otp_result['error']) ? $otp_result['error'] : ''
+                'error' => isset($retry_result['error']) ? $retry_result['error'] : ''
             ]);
         }
     }
@@ -650,8 +873,20 @@ class User extends CI_Controller
             return;
         }
 
-        // Verify OTP from database
-        $verify_result = $this->User_model->verify_otp($mobile_number, $otp);
+        // Get stored reqId from database
+        $req_id = $this->User_model->get_otp_reqid($mobile_number);
+
+        if (empty($req_id)) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'No OTP request found. Please send OTP first.',
+                'code' => 'NO_REQID'
+            ]);
+            return;
+        }
+
+        // Verify OTP using MSG91 Widget API
+        $verify_result = $this->verifyOtpWithMsg91($mobile_number, $req_id, $otp);
 
         if ($verify_result['status'] === 'error') {
             echo json_encode([

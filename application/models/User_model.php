@@ -178,7 +178,70 @@ class User_model extends CI_Model
     }
 
     /**
-     * Store OTP in database for verification
+     * Store OTP reqId from MSG91 Widget API
+     * 
+     * @param string $mobile_number - User's mobile number
+     * @param string $req_id - Request ID from MSG91 widget API
+     * @return bool - Success or failure
+     */
+    public function store_otp_reqid($mobile_number, $req_id)
+    {
+        $data = [
+            'user_otp_reqid' => $req_id,
+            'user_otpexpiry' => date('Y-m-d H:i:s', strtotime('+10 minutes')),
+        ];
+
+        $this->db->where('user_number', $mobile_number);
+        $this->db->update('user', $data);
+
+        return true;
+    }
+
+    /**
+     * Get OTP reqId for a mobile number
+     * 
+     * @param string $mobile_number - User's mobile number
+     * @return string|null - Request ID or null if not found/expired
+     */
+    public function get_otp_reqid($mobile_number)
+    {
+        $this->db->select('user_otp_reqid, user_otpexpiry');
+        $this->db->where('user_number', $mobile_number);
+        $query = $this->db->get('user');
+
+        if ($query->num_rows() > 0) {
+            $row = $query->row();
+
+            // Check if reqId exists and not expired
+            if (!empty($row->user_otp_reqid) && strtotime($row->user_otpexpiry) > time()) {
+                return $row->user_otp_reqid;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Clear OTP reqId after successful verification
+     * 
+     * @param string $mobile_number - User's mobile number
+     * @return bool - Success or failure
+     */
+    public function clear_otp_reqid($mobile_number)
+    {
+        $data = [
+            'user_otp_reqid' => null,
+            'user_otpexpiry' => null
+        ];
+
+        $this->db->where('user_number', $mobile_number);
+        $this->db->update('user', $data);
+
+        return true;
+    }
+
+    /**
+     * Store OTP in database for verification (Legacy - kept for backwards compatibility)
      * 
      * @param string $mobile_number - User's mobile number
      * @param string $otp - The OTP code
