@@ -679,6 +679,9 @@
                 <a href="?page=allot-campaign" id="allotCampaign" data-section="allotment">
                     <i class="bi bi-clipboard-check"></i> <span>Campaign Allotment</span>
                 </a>
+                <a href="?page=payments" id="paymentsLink" data-section="payments">
+                    <i class="bi bi-credit-card"></i> <span>Payments</span>
+                </a>
             </div>
 
             <!-- Main Content -->
@@ -865,6 +868,56 @@
                         </div>
                     </div>
 
+                    <!-- Payments Table -->
+                    <div id="paymentsTable" class="table-responsive" style="display: none">
+                        <div class="search-container">
+                            <input type="text" id="paymentSearchInput" class="search-input" placeholder="Search by mobile, order ID, or transaction ID..." onkeyup="searchPayments()">
+                            <i class="bi bi-search search-icon"></i>
+                        </div>
+
+                        <div style="margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+                            <select id="statusFilter" class="form-control" style="width: 200px;" onchange="filterPayments()">
+                                <option value="">All Statuses</option>
+                                <option value="SUCCESS">Success</option>
+                                <option value="COMPLETED">Completed</option>
+                                <option value="PENDING">Pending</option>
+                                <option value="FAILED">Failed</option>
+                                <option value="KEY_NOT_CONFIGURED">Not Configured</option>
+                            </select>
+                            <select id="planFilter" class="form-control" style="width: 200px;" onchange="filterPayments()">
+                                <option value="">All Plans</option>
+                                <option value="plan_rural_women">Rural Women</option>
+                                <option value="plan_students">Students</option>
+                                <option value="plan_family">Family</option>
+                                <option value="plan_print">Print Papers</option>
+                            </select>
+                            <button class="btn btn-custom" onclick="exportPayments()">
+                                <i class="bi bi-download"></i> Export CSV
+                            </button>
+                        </div>
+
+                        <table class="table table-bordered">
+                            <thead class="table-header">
+                                <tr>
+                                    <th>Mobile Number</th>
+                                    <th>Username</th>
+                                    <th>Amount (₹)</th>
+                                    <th>Plan</th>
+                                    <th style="max-width: 150px;">Order ID</th>
+                                    <th style="max-width: 150px;">PhonePe Txn ID</th>
+                                    <th>Status</th>
+                                    <th>Created At</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="paymentsTableBody"></tbody>
+                        </table>
+                        <div class="d-flex justify-content-between payment-entries">
+                            <span id="paymentInfo"></span>
+                            <div id="paymentsPagination"></div>
+                        </div>
+                    </div>
+
 
                 </div>
             </div>
@@ -896,6 +949,7 @@
                     document.getElementById("campaignTable").style.display = "none";
                     document.getElementById("userTable").style.display = "block";
                     document.getElementById("addCampaignForm").style.display = "none";
+                    document.getElementById("paymentsTable").style.display = "none";
                     document.querySelector(".page-name").textContent = "Users";
                 });
 
@@ -906,7 +960,20 @@
                     document.getElementById("campaignTable").style.display = "none";
                     document.getElementById("userTable").style.display = "none";
                     document.getElementById("addCampaignForm").style.display = "block";
+                    document.getElementById("paymentsTable").style.display = "none";
                     document.querySelector(".page-name").textContent = "Add Campaign";
+                });
+
+            // side nav bar payments link click event
+            document
+                .getElementById("paymentsLink")
+                .addEventListener("click", function(event) {
+                    document.getElementById("campaignTable").style.display = "none";
+                    document.getElementById("userTable").style.display = "none";
+                    document.getElementById("addCampaignForm").style.display = "none";
+                    document.getElementById("paymentsTable").style.display = "block";
+                    document.querySelector(".page-name").textContent = "Payments";
+                    loadPayments();
                 });
 
             var selDiv = "";
@@ -970,6 +1037,11 @@
             const storage = firebase.storage();
             const firestore = firebase.firestore();
             let usersArray = [];
+
+            // Payment related variables
+            let currentPaymentsPage = 1;
+            let paymentsPerPage = 20;
+            let allPaymentsData = [];
 
             // ------------------ New campaign creation ------------------
             document
@@ -1821,10 +1893,19 @@
                 document.getElementById("allotmentForm").style.display = "block";
                 document.getElementById("allotCampaign").className = "active";
                 document.querySelector(".page-name").textContent = "Allot Campaigns";
-
-                console.log("Here");
                 updateUserNumbers();
                 document.getElementById("inputFieldAllotment").value = usersArray.join("\n");
+            } else if (pageValue == "payments") {
+                document.getElementById("campaign-selector").style.display = "none";
+                document.getElementById("campaignTable").style.display = "none";
+                document.getElementById("userTable").style.display = "none";
+                document.getElementById("allotmentForm").style.display = "none";
+                document.getElementById("addCampaignForm").style.display = "none";
+                document.getElementById("paymentsTable").style.display = "block";
+                document.getElementById("paymentsLink").className = "active";
+                document.querySelector(".page-name").textContent = "Payments";
+                // Fetch and display payments
+                loadPayments();
             } else {
                 document.getElementById("campaign-selector").style.display = "block";
                 document.getElementById("campaignTable").style.display = "none";
@@ -2091,6 +2172,276 @@
                     }
                 }
                 return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
+            }
+
+            // Payment related functions
+            async function loadPayments(page = 1) {
+                try {
+                    currentPaymentsPage = page;
+                    const searchQuery = document.getElementById('paymentSearchInput').value;
+                    const statusFilter = document.getElementById('statusFilter').value;
+                    const planFilter = document.getElementById('planFilter').value;
+
+                    const response = await fetch('<?php echo base_url("api/get-payments"); ?>', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            page: page,
+                            limit: paymentsPerPage,
+                            search: searchQuery,
+                            status: statusFilter,
+                            plan: planFilter
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.status === 'success') {
+                        allPaymentsData = data.payments;
+                        displayPayments(data.payments);
+                        updatePaymentsPagination(data.totalPages, page);
+                    } else {
+                        console.error('Error loading payments:', data.message);
+                        alert('Failed to load payments: ' + data.message);
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    // alert('Failed to load payments. Please try again.');
+                }
+            }
+
+            function displayPayments(payments) {
+                const tbody = document.getElementById('paymentsTableBody');
+                tbody.innerHTML = '';
+
+                if (!payments || payments.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4">No payments found</td></tr>';
+                    return;
+                }
+
+                payments.forEach(payment => {
+                    const row = document.createElement('tr');
+
+                    // Format status badge
+                    let statusBadge = '';
+                    if (payment.status === 'SUCCESS' || payment.status === 'COMPLETED') {
+                        statusBadge = '<span class="badge bg-success">Success</span>';
+                    } else if (payment.status === 'PENDING') {
+                        statusBadge = '<span class="badge bg-warning text-dark">Pending</span>';
+                    } else if (payment.status === 'FAILED') {
+                        statusBadge = '<span class="badge bg-danger">Failed</span>';
+                    } else if (payment.status === 'KEY_NOT_CONFIGURED') {
+                        statusBadge = '<span class="badge bg-secondary">Not Configured</span>';
+                    } else {
+                        statusBadge = `<span class="badge bg-info">${payment.status || 'Unknown'}</span>`;
+                    }
+
+                    // Format plan name
+                    const planNames = {
+                        'plan_rural_women': 'Rural Women',
+                        'plan_students': 'Students',
+                        'plan_family': 'Family',
+                        'plan_print': 'Print Papers'
+                    };
+                    const planName = planNames[payment.plan_id] || payment.plan_id || 'N/A';
+
+                    // Format created date
+                    const createdDate = new Date(payment.created_at).toLocaleString('en-IN');
+
+                    row.innerHTML = `
+                        <td>${payment.user_number || 'N/A'}</td>
+                        <td>${payment.username || 'N/A'}</td>
+                        <td>₹${(parseFloat(payment.amount) / 100).toFixed(2)}</td>
+                        <td>${planName}</td>
+                        <td style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${payment.merchant_order_id || 'N/A'}">${payment.merchant_order_id || 'N/A'}</td>
+                        <td style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${payment.phonepe_txn_id || 'N/A'}">${payment.phonepe_txn_id || 'N/A'}</td>
+                        <td>${statusBadge}</td>
+                        <td>${createdDate}</td>
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="viewPaymentDetails('${payment.id}')">
+                                <i class="bi bi-eye"></i> View
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+
+            function updatePaymentsPagination(totalPages, currentPage) {
+                const paginationDiv = document.getElementById('paymentsPagination');
+                paginationDiv.innerHTML = '';
+
+                if (totalPages <= 1) return;
+
+                const nav = document.createElement('nav');
+                const ul = document.createElement('ul');
+                ul.className = 'pagination justify-content-center';
+
+                // Previous button
+                const prevLi = document.createElement('li');
+                prevLi.className = `page-item ${currentPage === 1 ? 'disabled' : ''}`;
+                prevLi.innerHTML = `<a class="page-link" href="#" onclick="loadPayments(${currentPage - 1}); return false;">Previous</a>`;
+                ul.appendChild(prevLi);
+
+                // Page numbers
+                for (let i = 1; i <= totalPages; i++) {
+                    if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+                        const li = document.createElement('li');
+                        li.className = `page-item ${i === currentPage ? 'active' : ''}`;
+                        li.innerHTML = `<a class="page-link" href="#" onclick="loadPayments(${i}); return false;">${i}</a>`;
+                        ul.appendChild(li);
+                    } else if (i === currentPage - 3 || i === currentPage + 3) {
+                        const li = document.createElement('li');
+                        li.className = 'page-item disabled';
+                        li.innerHTML = '<a class="page-link" href="#">...</a>';
+                        ul.appendChild(li);
+                    }
+                }
+
+                // Next button
+                const nextLi = document.createElement('li');
+                nextLi.className = `page-item ${currentPage === totalPages ? 'disabled' : ''}`;
+                nextLi.innerHTML = `<a class="page-link" href="#" onclick="loadPayments(${currentPage + 1}); return false;">Next</a>`;
+                ul.appendChild(nextLi);
+
+                nav.appendChild(ul);
+                paginationDiv.appendChild(nav);
+            }
+
+            function searchPayments() {
+                loadPayments(1);
+            }
+
+            function filterPayments() {
+                loadPayments(1);
+            }
+
+            function exportPayments() {
+                if (!allPaymentsData || allPaymentsData.length === 0) {
+                    alert('No data to export');
+                    return;
+                }
+
+                const planNames = {
+                    'plan_rural_women': 'Rural Women',
+                    'plan_students': 'Students',
+                    'plan_family': 'Family',
+                    'plan_print': 'Print Papers'
+                };
+
+                // Create CSV content
+                let csv = 'Order ID,PhonePe Transaction ID,Mobile Number,Username,Amount,Plan,Status,Created At\n';
+
+                allPaymentsData.forEach(payment => {
+                    const planName = planNames[payment.plan_id] || 'N/A';
+                    const createdDate = new Date(payment.created_at).toLocaleString('en-IN');
+
+                    csv += `"${payment.merchant_order_id || 'N/A'}",`;
+                    csv += `"${payment.phonepe_txn_id || 'N/A'}",`;
+                    csv += `"${payment.user_number || 'N/A'}",`;
+                    csv += `"${payment.username || 'N/A'}",`;
+                    csv += `"₹${(parseFloat(payment.amount) / 100).toFixed(2)}",`;
+                    csv += `"${planName}",`;
+                    csv += `"${payment.status}",`;
+                    csv += `"${createdDate}"\n`;
+                });
+
+                // Create and download file
+                const blob = new Blob([csv], {
+                    type: 'text/csv;charset=utf-8;'
+                });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+
+                link.setAttribute('href', url);
+                link.setAttribute('download', `payments_export_${new Date().getTime()}.csv`);
+                link.style.visibility = 'hidden';
+
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+
+            function viewPaymentDetails(paymentId) {
+                // Find payment in current data
+                const payment = allPaymentsData.find(p => p.id == paymentId);
+                if (!payment) {
+                    alert('Payment details not found');
+                    return;
+                }
+
+                // Create modal HTML
+                const modalHtml = `
+                    <div class="modal fade" id="paymentDetailModal" tabindex="-1">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Payment Details</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <strong>Order ID:</strong> ${payment.merchant_order_id || 'N/A'}
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <strong>PhonePe Transaction ID:</strong> ${payment.phonepe_txn_id || 'N/A'}
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <strong>Mobile Number:</strong> ${payment.user_number || 'N/A'}
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <strong>Username:</strong> ${payment.username || 'N/A'}
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <strong>Amount:</strong> ₹${(parseFloat(payment.amount) / 100).toFixed(2)}
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <strong>Status:</strong> ${payment.status}
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <strong>Created At:</strong> ${new Date(payment.created_at).toLocaleString('en-IN')}
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <strong>Updated At:</strong> ${new Date(payment.updated_at).toLocaleString('en-IN')}
+                                        </div>
+                                    </div>
+                                    <div class="mt-3">
+                                        <strong>Request Payload:</strong>
+                                        <pre class="bg-light p-3 rounded mt-2" style="max-height: 200px; overflow-y: auto;">${payment.payload || 'N/A'}</pre>
+                                    </div>
+                                    <div class="mt-3">
+                                        <strong>Response:</strong>
+                                        <pre class="bg-light p-3 rounded mt-2" style="max-height: 200px; overflow-y: auto;">${payment.response || 'N/A'}</pre>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                // Remove existing modal if any
+                const existingModal = document.getElementById('paymentDetailModal');
+                if (existingModal) {
+                    existingModal.remove();
+                }
+
+                // Add modal to body
+                document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+                // Show modal
+                const modal = new bootstrap.Modal(document.getElementById('paymentDetailModal'));
+                modal.show();
+
+                // Remove modal from DOM after it's hidden
+                document.getElementById('paymentDetailModal').addEventListener('hidden.bs.modal', function() {
+                    this.remove();
+                });
             }
         </script>
 </body>

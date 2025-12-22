@@ -167,4 +167,67 @@ class Admin_model extends CI_Model
 
         return $this->db->trans_status();
     }
+
+    public function getPayments($search = '', $status = '', $plan = '', $limit = 20, $offset = 0)
+    {
+        try {
+            // Build query
+            $this->db->select('*');
+            $this->db->from('phonepe_transactions');
+
+            // Apply search filter
+            if (!empty($search)) {
+                // Replace underscores with spaces for better search matching
+                $search_term = str_replace('_', ' ', $search);
+
+                $this->db->group_start();
+                $this->db->like('user_number', $search);
+                $this->db->or_like('merchant_order_id', $search);
+                $this->db->or_like('phonepe_txn_id', $search);
+                $this->db->or_like('username', $search);
+                $this->db->or_like('plan_id', $search);
+                // Also search with space-replaced version
+                if ($search_term !== $search) {
+                    $this->db->or_like('plan_id', $search_term);
+                }
+                $this->db->group_end();
+            }
+
+            // Apply status filter
+            if (!empty($status) && $status !== 'all') {
+                $this->db->where('status', $status);
+            }
+
+            // Apply plan filter
+            if (!empty($plan) && $plan !== 'all') {
+                $this->db->where('plan_id', $plan);
+            }
+
+            // Get total count for pagination
+            $total_query = clone $this->db;
+            $total = $total_query->count_all_results('', FALSE);
+
+            // Apply pagination
+            $this->db->order_by('created_at', 'DESC');
+            $this->db->limit($limit, $offset);
+
+            // Execute query
+            $query = $this->db->get();
+
+            if (!$query) {
+                log_message('error', 'Database query failed in getPayments');
+                return false;
+            }
+
+            $payments = $query->result_array();
+
+            return array(
+                'payments' => $payments,
+                'total' => $total
+            );
+        } catch (Exception $e) {
+            log_message('error', 'Error in getPayments model: ' . $e->getMessage());
+            return false;
+        }
+    }
 }

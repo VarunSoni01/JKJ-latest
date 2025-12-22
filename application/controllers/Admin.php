@@ -788,4 +788,62 @@ class Admin extends CI_Controller
 
         echo json_encode($message);
     }
+
+    public function getPayments()
+    {
+        // Check if logged in
+        if (!$this->session->userdata('admin_logged_in')) {
+            $message = array(
+                'status' => 'error',
+                'message' => 'Unauthorized access. Please login as admin.'
+            );
+            echo json_encode($message);
+            return;
+        }
+
+        try {
+            // Get POST data
+            $json = file_get_contents('php://input');
+            $data = json_decode($json, true);
+
+            $page = isset($data['page']) ? (int)$data['page'] : 1;
+            $limit = isset($data['limit']) ? (int)$data['limit'] : 20;
+            $search = isset($data['search']) ? $data['search'] : '';
+            $status = isset($data['status']) ? $data['status'] : '';
+            $plan = isset($data['plan']) ? $data['plan'] : '';
+
+            $offset = ($page - 1) * $limit;
+
+            log_message('debug', 'Fetching payments with params: page=' . $page . ', limit=' . $limit . ', search=' . $search . ', status=' . $status . ', plan=' . $plan);
+
+            // Get payments from model
+            $result = $this->Admin_model->getPayments($search, $status, $plan, $limit, $offset);
+
+            log_message('debug', 'Payment result: ' . json_encode($result));
+
+            if ($result !== false && isset($result['payments'])) {
+                $response = array(
+                    'status' => 'success',
+                    'payments' => $result['payments'],
+                    'total' => $result['total'],
+                    'totalPages' => ceil($result['total'] / $limit),
+                    'currentPage' => $page
+                );
+            } else {
+                $response = array(
+                    'status' => 'error',
+                    'message' => 'Failed to fetch payments from database'
+                );
+            }
+
+            echo json_encode($response);
+        } catch (Exception $e) {
+            log_message('error', 'Error in getPayments: ' . $e->getMessage());
+            $response = array(
+                'status' => 'error',
+                'message' => 'Error: ' . $e->getMessage()
+            );
+            echo json_encode($response);
+        }
+    }
 }
