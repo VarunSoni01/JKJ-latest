@@ -38,7 +38,9 @@ $config['phonepe_verify_urls'] = array(
 
 // Proxy Mode Configuration
 // Set to true to use proxy URL (registered domain) for payment processing
-$config['phonepe_use_proxy'] = true;
+// $config['phonepe_use_proxy'] = true;
+$config['phonepe_use_proxy'] = false;
+
 
 // The registered domain URL that will handle PhonePe API calls
 $config['phonepe_proxy_url'] = 'https://parinayparichay.jeevankajal.org'; // Replace with actual registered URL
